@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'MIOTA Dashboard',
+  title: 'IoT Monitoring and Control System',
   description: 'IoT monitoring and control dashboard',
 };
 

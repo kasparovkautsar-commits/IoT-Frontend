@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
+  BatteryCharging,
+  Calculator,
+  Coins,
   CreditCard,
   Gauge,
   Power,
@@ -21,6 +24,11 @@ interface MetricCardProps {
   indicatorClassName: string;
 }
 
+interface EnergyCostConverterProps {
+  energyWh: number;
+  onEnergyWhChange: (value: number) => void;
+}
+
 function MetricCard({
   label,
   value,
@@ -30,35 +38,216 @@ function MetricCard({
   indicatorClassName,
 }: MetricCardProps) {
   return (
-    <article className="rounded-xl border border-slate-700 bg-[#111a2e] p-5">
-      <div className="flex items-start justify-between">
+    <article className="min-w-0 rounded-xl border border-slate-700 bg-[#111a2e] p-4 2xl:p-5">
+      <div className="flex items-start justify-between gap-3">
         <p className="text-xs font-semibold tracking-wider text-slate-400">
           {label}
         </p>
 
-        <Icon className={`h-5 w-5 ${iconClassName}`} />
+        <Icon className={`h-5 w-5 shrink-0 ${iconClassName}`} />
       </div>
 
-      <div className="mt-5 flex items-end gap-1">
-        <span className="font-mono text-4xl font-semibold text-slate-100">
+      <div className="mt-5 flex min-w-0 items-end gap-1">
+        <span className="min-w-0 truncate font-mono text-3xl font-semibold text-slate-100 2xl:text-4xl">
           {value}
         </span>
 
-        <span className="mb-1 text-sm text-slate-400">
+        <span className="mb-1 shrink-0 text-sm text-slate-400">
           {unit}
         </span>
       </div>
 
       <div className="mt-6 border-t border-slate-700 pt-3">
         <div
-          className={`h-9 w-full rounded-sm border-t ${indicatorClassName}`}
+          className={`h-8 w-full rounded-sm border-t 2xl:h-9 ${indicatorClassName}`}
         />
       </div>
     </article>
   );
 }
 
+function EnergyCostConverter({
+  energyWh,
+  onEnergyWhChange,
+}: EnergyCostConverterProps) {
+  const [tariffPerKwh, setTariffPerKwh] = useState(1444.7);
+
+  const energyKwh = energyWh / 1000;
+  const estimatedCost = energyKwh * tariffPerKwh;
+
+  const numberFormatter = new Intl.NumberFormat('id-ID', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+
+  const currencyFormatter = new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  function handleEnergyChange(value: string) {
+    const parsedValue = Number(value);
+
+    onEnergyWhChange(
+      Number.isFinite(parsedValue) && parsedValue >= 0
+        ? parsedValue
+        : 0,
+    );
+  }
+
+  function handleTariffChange(value: string) {
+    const parsedValue = Number(value);
+
+    setTariffPerKwh(
+      Number.isFinite(parsedValue) && parsedValue >= 0
+        ? parsedValue
+        : 0,
+    );
+  }
+
+  return (
+    <section className="mt-8">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-cyan-400/30 bg-cyan-400/10">
+          <Calculator className="h-5 w-5 text-cyan-400" />
+        </div>
+
+        <div>
+          <h2 className="text-2xl font-semibold text-slate-200">
+            Energy Cost Conversion
+          </h2>
+
+          <p className="mt-1 text-sm text-slate-400">
+            Convert electrical energy usage from Wh into estimated
+            electricity cost.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 h-px w-full bg-slate-700" />
+
+      <article className="mt-4 rounded-xl border border-slate-700 bg-[#111a2e] p-5 md:p-6">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+          <div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className="block">
+                <span className="text-xs font-semibold tracking-wider text-slate-400">
+                  ENERGY USAGE
+                </span>
+
+                <div className="mt-2 flex items-center overflow-hidden rounded-lg border border-slate-600 bg-[#091225] transition-colors focus-within:border-cyan-400">
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={energyWh}
+                    onChange={(event) =>
+                      handleEnergyChange(event.target.value)
+                    }
+                    className="min-w-0 flex-1 bg-transparent px-4 py-3 font-mono text-slate-100 outline-none"
+                    aria-label="Energy usage in watt-hours"
+                  />
+
+                  <span className="border-l border-slate-600 px-4 py-3 text-sm text-slate-400">
+                    Wh
+                  </span>
+                </div>
+              </label>
+
+              <label className="block">
+                <span className="text-xs font-semibold tracking-wider text-slate-400">
+                  ELECTRICITY TARIFF
+                </span>
+
+                <div className="mt-2 flex items-center overflow-hidden rounded-lg border border-slate-600 bg-[#091225] transition-colors focus-within:border-cyan-400">
+                  <span className="border-r border-slate-600 px-4 py-3 text-sm text-slate-400">
+                    Rp
+                  </span>
+
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={tariffPerKwh}
+                    onChange={(event) =>
+                      handleTariffChange(event.target.value)
+                    }
+                    className="min-w-0 flex-1 bg-transparent px-4 py-3 font-mono text-slate-100 outline-none"
+                    aria-label="Electricity tariff per kilowatt-hour"
+                  />
+
+                  <span className="border-l border-slate-600 px-4 py-3 text-sm text-slate-400">
+                    /kWh
+                  </span>
+                </div>
+              </label>
+            </div>
+
+            <div className="mt-5 rounded-lg border border-slate-700 bg-[#091225] p-4">
+              <p className="text-xs font-semibold tracking-wider text-slate-400">
+                CALCULATION
+              </p>
+
+              <p className="mt-2 font-mono text-sm text-slate-300">
+                ({numberFormatter.format(energyWh)} Wh ÷ 1.000) ×{' '}
+                {currencyFormatter.format(tariffPerKwh)}
+              </p>
+
+              <p className="mt-2 text-xs text-slate-500">
+                Cost = energy in kWh × electricity tariff per kWh
+              </p>
+            </div>
+          </div>
+
+          <div className="min-w-0 rounded-xl border border-emerald-400/30 bg-emerald-400/5 p-5 md:p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold tracking-wider text-slate-400">
+                  ESTIMATED COST
+                </p>
+
+                <p className="mt-3 font-mono text-2xl font-semibold text-emerald-400 sm:text-3xl">
+                  {currencyFormatter.format(estimatedCost)}
+                </p>
+              </div>
+
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-emerald-400/10">
+                <Coins className="h-6 w-6 text-emerald-400" />
+              </div>
+            </div>
+
+            <div className="mt-6 border-t border-slate-700 pt-4">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-sm text-slate-400">
+                  Energy equivalent
+                </span>
+
+                <span className="font-mono font-semibold text-slate-100">
+                  {numberFormatter.format(energyKwh)} kWh
+                </span>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-4">
+                <span className="text-sm text-slate-400">
+                  Applied tariff
+                </span>
+
+                <span className="text-right font-mono text-sm text-slate-300">
+                  {currencyFormatter.format(tariffPerKwh)}/kWh
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+  );
+}
+
 export default function HomePage() {
+  const [energyWh, setEnergyWh] = useState(1250);
   const [relayActive, setRelayActive] = useState(true);
 
   function handleRelayToggle() {
@@ -67,12 +256,12 @@ export default function HomePage() {
 
   return (
     <DashboardLayout title="IoT Monitoring and Control System">
-      <section className="mx-auto w-full max-w-7xl">
+      <section className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6s">
         <h1 className="text-3xl font-bold tracking-tight text-slate-100">
           System Overview
         </h1>
 
-        <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <MetricCard
             label="VOLTAGE"
             value="230.4"
@@ -101,6 +290,15 @@ export default function HomePage() {
           />
 
           <MetricCard
+            label="ENERGY"
+            value={(energyWh / 1000).toFixed(2)}
+            unit="kWh"
+            icon={BatteryCharging}
+            iconClassName="text-amber-300"
+            indicatorClassName="border-amber-300 bg-amber-300/15"
+          />
+
+          <MetricCard
             label="FREQUENCY"
             value="50.02"
             unit="Hz"
@@ -109,6 +307,11 @@ export default function HomePage() {
             indicatorClassName="border-cyan-400 bg-cyan-400/10"
           />
         </div>
+
+        <EnergyCostConverter
+          energyWh={energyWh}
+          onEnergyWhChange={setEnergyWh}
+        />
 
         <div className="mt-8">
           <h2 className="text-2xl font-semibold text-slate-200">
@@ -119,7 +322,6 @@ export default function HomePage() {
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {/* Main Relay */}
           <article className="flex min-h-28 items-center justify-between rounded-xl border border-slate-700 bg-[#111a2e] p-6">
             <div>
               <p className="text-xs font-semibold tracking-wider text-slate-400">
@@ -173,7 +375,6 @@ export default function HomePage() {
             </button>
           </article>
 
-          {/* RFID Scans */}
           <article className="min-h-28 rounded-xl border border-slate-700 bg-[#111a2e] p-6">
             <p className="text-xs font-semibold tracking-wider text-slate-400">
               TODAY&apos;S SCANS
@@ -188,7 +389,6 @@ export default function HomePage() {
             </div>
           </article>
 
-          {/* System Health */}
           <article className="flex min-h-28 items-center justify-between rounded-xl border border-slate-700 bg-[#111a2e] p-6">
             <div>
               <p className="text-xs font-semibold tracking-wider text-slate-400">
