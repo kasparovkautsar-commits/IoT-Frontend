@@ -12,12 +12,14 @@ interface MainRelayPanelProps {
   isRelayOn: boolean;
   interlockEngaged: boolean;
   onToggle: () => void;
+  isPending?: boolean;
 }
 
 export default function MainRelayPanel({
   isRelayOn,
   interlockEngaged,
   onToggle,
+  isPending = false,
 }: MainRelayPanelProps) {
   return (
     <section className="relative overflow-hidden rounded-xl border border-slate-800 bg-[#0d1729]">
@@ -75,7 +77,7 @@ export default function MainRelayPanel({
               : 'text-slate-400'
           )}
         >
-          {isRelayOn ? 'ON' : 'OFF'}
+          {isPending ? 'PENDING…' : isRelayOn ? 'ON' : 'OFF'}
         </p>
 
         <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
@@ -90,8 +92,9 @@ export default function MainRelayPanel({
           aria-checked={isRelayOn}
           aria-label="Toggle main relay"
           onClick={onToggle}
+          disabled={isPending}
           className={cn(
-            'relative mt-7 h-10 w-20 rounded-full border p-1 transition-colors focus:outline-none focus:ring-2 focus:ring-cyan-400/50',
+            'relative mt-7 h-10 w-20 rounded-full border p-1 transition-colors focus:outline-none focus:ring-2 focus:ring-cyan-400/50 disabled:cursor-not-allowed disabled:opacity-60',
             isRelayOn
               ? 'border-cyan-400/50 bg-cyan-500/30'
               : 'border-slate-700 bg-slate-900'
@@ -108,7 +111,9 @@ export default function MainRelayPanel({
         </button>
 
         <span className="mt-3 text-xs font-medium text-slate-500">
-          Click to turn the relay {isRelayOn ? 'off' : 'on'}
+          {isPending
+            ? 'Waiting for device confirmation…'
+            : `Click to turn the relay ${isRelayOn ? 'off' : 'on'}`}
         </span>
       </div>
 

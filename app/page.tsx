@@ -14,6 +14,14 @@ import {
 } from 'lucide-react';
 
 import DashboardLayout from '@/component/layout/DashboardLayout';
+import { useDeviceContext } from '@/lib/deviceContext';
+import { useDeviceState } from '@/hooks/useDeviceState';
+import { useHealth } from '@/hooks/useHealth';
+import { useRelayControl } from '@/hooks/useRelayControl';
+
+function formatMetric(value: number | null, digits = 1) {
+  return value == null ? '–' : value.toFixed(digits);
+}
 
 interface MetricCardProps {
   label: string;
@@ -247,11 +255,34 @@ function EnergyCostConverter({
 }
 
 export default function HomePage() {
-  const [energyWh, setEnergyWh] = useState(1250);
-  const [relayActive, setRelayActive] = useState(true);
+  const { selectedDeviceId } = useDeviceContext();
+  const { state, mutate: mutateState } = useDeviceState(
+    selectedDeviceId,
+  );
+  const { health } = useHealth();
+
+  const [energyWh, setEnergyWh] = useState(0);
+  const [hasSeededEnergy, setHasSeededEnergy] = useState(false);
+
+  // Seed the calculator with the device's live energy reading once, the first time it becomes
+  // available — after that the user is free to type their own "what if" value without it being
+  // clobbered by polling. Setting state during render (guarded) instead of in an effect, per
+  // https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+  if (!hasSeededEnergy && state?.energyB != null) {
+    setHasSeededEnergy(true);
+    setEnergyWh(state.energyB * 1000);
+  }
+
+  const relayActive = state?.relayState ?? false;
+
+  const {
+    isPending: isRelayPending,
+    error: relayError,
+    setRelay,
+  } = useRelayControl(selectedDeviceId, mutateState);
 
   function handleRelayToggle() {
-    setRelayActive((currentState) => !currentState);
+    setRelay(!relayActive);
   }
 
   return (
@@ -264,7 +295,7 @@ export default function HomePage() {
         <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <MetricCard
             label="VOLTAGE"
-            value="230.4"
+            value={formatMetric(state?.voltageB ?? null)}
             unit="V"
             icon={Zap}
             iconClassName="text-cyan-400"
@@ -273,7 +304,7 @@ export default function HomePage() {
 
           <MetricCard
             label="CURRENT"
-            value="15.2"
+            value={formatMetric(state?.currentB ?? null, 2)}
             unit="A"
             icon={Gauge}
             iconClassName="text-indigo-300"
@@ -282,7 +313,10 @@ export default function HomePage() {
 
           <MetricCard
             label="POWER"
-            value="3.45"
+            value={formatMetric(
+              state?.powerB != null ? state.powerB / 1000 : null,
+              2,
+            )}
             unit="kW"
             icon={Power}
             iconClassName="text-emerald-400"
@@ -291,7 +325,7 @@ export default function HomePage() {
 
           <MetricCard
             label="ENERGY"
-            value={(energyWh / 1000).toFixed(2)}
+            value={formatMetric(state?.energyB ?? null, 2)}
             unit="kWh"
             icon={BatteryCharging}
             iconClassName="text-amber-300"
@@ -300,7 +334,7 @@ export default function HomePage() {
 
           <MetricCard
             label="FREQUENCY"
-            value="50.02"
+            value={formatMetric(state?.frequencyB ?? null, 2)}
             unit="Hz"
             icon={Waves}
             iconClassName="text-cyan-400"
@@ -345,8 +379,18 @@ export default function HomePage() {
                     : 'text-red-400'
                 }`}
               >
-                {relayActive ? 'ON' : 'OFF'}
+                {isRelayPending
+                  ? 'PENDING…'
+                  : relayActive
+                    ? 'ON'
+                    : 'OFF'}
               </p>
+
+              {relayError && (
+                <p className="mt-1 text-xs font-medium text-red-400">
+                  {relayError}
+                </p>
+              )}
             </div>
 
             <button
@@ -359,7 +403,8 @@ export default function HomePage() {
                   : 'Turn main relay on'
               }
               onClick={handleRelayToggle}
-              className={`relative h-8 w-16 rounded-full border p-1 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-offset-2 focus:ring-offset-[#111a2e] ${
+              disabled={isRelayPending || !selectedDeviceId}
+              className={`relative h-8 w-16 rounded-full border p-1 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-offset-2 focus:ring-offset-[#111a2e] disabled:cursor-not-allowed disabled:opacity-60 ${
                 relayActive
                   ? 'border-cyan-400 bg-cyan-400/25'
                   : 'border-slate-600 bg-slate-800'
@@ -395,12 +440,32 @@ export default function HomePage() {
                 SYSTEM HEALTH
               </p>
 
-              <p className="mt-3 font-mono text-emerald-400">
-                Online &amp; Nominal
+              <p
+                className={`mt-3 font-mono ${
+                  health?.status === 'ok'
+                    ? 'text-emerald-400'
+                    : health?.status === 'degraded'
+                      ? 'text-amber-400'
+                      : 'text-slate-500'
+                }`}
+              >
+                {health?.status === 'ok'
+                  ? 'Online & Nominal'
+                  : health?.status === 'degraded'
+                    ? 'Degraded'
+                    : 'Checking…'}
               </p>
             </div>
 
-            <div className="h-3 w-3 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.8)]" />
+            <div
+              className={`h-3 w-3 rounded-full ${
+                health?.status === 'ok'
+                  ? 'bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.8)]'
+                  : health?.status === 'degraded'
+                    ? 'bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.8)]'
+                    : 'bg-slate-600'
+              }`}
+            />
           </article>
         </div>
       </section>

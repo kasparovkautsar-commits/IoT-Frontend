@@ -16,56 +16,78 @@ import OverrideConfirmationModal from '@/component/relay/OverrideConfirmationMod
 import RelayMetricCard from '@/component/relay/RelayMetricCard';
 import RelayPageHeader from '@/component/relay/RelayPageHeader';
 import UpcomingEventsPanel from '@/component/relay/UpcomingEventsPanel';
-import {
-  RELAY_DEVICE,
-  RELAY_EVENTS,
-} from '@/data/relayData';
+import { RELAY_DEVICE, RELAY_EVENTS } from '@/data/relayData';
+import { useDeviceContext } from '@/lib/deviceContext';
+import { useDeviceState } from '@/hooks/useDeviceState';
+import { useRelayControl } from '@/hooks/useRelayControl';
+
+function formatLastSeen(iso: string | null) {
+  if (!iso) return RELAY_DEVICE.lastActivation;
+
+  return new Date(iso).toLocaleString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+}
 
 export default function RelayPage() {
-  const [isRelayOn, setIsRelayOn] =
-    useState(
-      RELAY_DEVICE.relayState === 'on'
-    );
+  const { selectedDeviceId, devices } = useDeviceContext();
+  const selectedDevice = devices.find(
+    (device) => device.deviceId === selectedDeviceId,
+  );
+
+  const { state, mutate: mutateState } = useDeviceState(
+    selectedDeviceId,
+  );
+
+  const {
+    isPending: isRelayPending,
+    error: relayError,
+    setRelay,
+    dismissError,
+  } = useRelayControl(selectedDeviceId, mutateState);
 
   const [
     isOverrideModalOpen,
     setIsOverrideModalOpen,
   ] = useState(false);
 
-  const [feedback, setFeedback] =
+  const [scheduleMessage, setScheduleMessage] =
     useState<string | null>(null);
+
+  const isRelayOn = state?.relayState ?? false;
+  const isOnline = state?.status === 'online';
 
   const connectionState = isRelayOn
     ? 'connected'
     : 'disconnected';
 
+  // relayError (from the hook) takes priority over the local schedule-edit notice.
+  const feedback = relayError ?? scheduleMessage;
+
+  function handleDismissFeedback() {
+    if (relayError) {
+      dismissError();
+    } else {
+      setScheduleMessage(null);
+    }
+  }
+
   function handleRelayToggle() {
-    const nextState = !isRelayOn;
-
-    setIsRelayOn(nextState);
-
-    setFeedback(
-      `Main relay switched ${
-        nextState ? 'ON' : 'OFF'
-      } using the standard control.`
-    );
+    setScheduleMessage(null);
+    setRelay(!isRelayOn);
   }
 
   function handleConfirmOverride() {
-    const nextState = !isRelayOn;
-
-    setIsRelayOn(nextState);
     setIsOverrideModalOpen(false);
-
-    setFeedback(
-      `Manual override completed. Relay forced ${
-        nextState ? 'ON' : 'OFF'
-      }.`
-    );
+    setScheduleMessage(null);
+    setRelay(!isRelayOn);
   }
 
   function handleEditSchedule() {
-    setFeedback(
+    setScheduleMessage(
       'Schedule edit selected. The scheduling form is not included in this frontend page.'
     );
   }
@@ -74,30 +96,46 @@ export default function RelayPage() {
     <DashboardLayout title="IoT Monitoring and Control System">
       <div className="space-y-5 p-4 sm:p-6">
         <RelayPageHeader
-          nodeId={RELAY_DEVICE.nodeId}
-          location={RELAY_DEVICE.location}
-          systemState={
-            RELAY_DEVICE.systemState
+          nodeId={selectedDeviceId ?? RELAY_DEVICE.nodeId}
+          location={
+            selectedDevice?.location ?? RELAY_DEVICE.location
           }
+          systemState={isOnline ? 'online' : 'offline'}
         />
 
         {feedback && (
           <div
             role="status"
-            className="flex items-start justify-between gap-4 rounded-lg border border-cyan-500/20 bg-cyan-500/10 px-4 py-3"
+            className={`flex items-start justify-between gap-4 rounded-lg border px-4 py-3 ${
+              relayError
+                ? 'border-red-500/20 bg-red-500/10'
+                : 'border-cyan-500/20 bg-cyan-500/10'
+            }`}
           >
             <div className="flex items-start gap-3">
-              <Activity className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" />
+              <Activity
+                className={`mt-0.5 h-4 w-4 shrink-0 ${
+                  relayError ? 'text-red-400' : 'text-cyan-400'
+                }`}
+              />
 
-              <p className="text-sm text-cyan-200">
+              <p
+                className={`text-sm ${
+                  relayError ? 'text-red-200' : 'text-cyan-200'
+                }`}
+              >
                 {feedback}
               </p>
             </div>
 
             <button
               type="button"
-              onClick={() => setFeedback(null)}
-              className="shrink-0 text-xs font-semibold text-cyan-400 hover:text-cyan-200"
+              onClick={handleDismissFeedback}
+              className={`shrink-0 text-xs font-semibold ${
+                relayError
+                  ? 'text-red-400 hover:text-red-200'
+                  : 'text-cyan-400 hover:text-cyan-200'
+              }`}
             >
               Dismiss
             </button>
@@ -112,16 +150,15 @@ export default function RelayPage() {
                 RELAY_DEVICE.interlockEngaged
               }
               onToggle={handleRelayToggle}
+              isPending={isRelayPending}
             />
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2 xl:col-span-5">
             <RelayMetricCard
-              label="Last Activation"
-              value={
-                RELAY_DEVICE.lastActivation
-              }
-              description={`Duration: ${RELAY_DEVICE.activationDuration}`}
+              label="Last Update"
+              value={formatLastSeen(state?.lastSeen ?? null)}
+              description="Last time the device reported in"
               icon={Clock}
               tone="cyan"
             />
@@ -147,17 +184,17 @@ export default function RelayPage() {
 
             <RelayMetricCard
               label="System"
-              value="Online"
-              description="Relay node is operational"
+              value={isOnline ? 'Online' : 'Offline'}
+              description="Relay node connectivity"
               icon={Wifi}
-              tone="green"
-              status="online"
+              tone={isOnline ? 'green' : 'red'}
+              status={isOnline ? 'online' : 'offline'}
             />
 
             <RelayMetricCard
               label="Load Protection"
               value="Armed"
-              description="Protection rules are active"
+              description="Protection rules are active (simulated — not reported by backend)"
               icon={ShieldCheck}
               tone="amber"
               status={

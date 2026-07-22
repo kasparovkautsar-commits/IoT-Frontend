@@ -12,80 +12,121 @@ import DashboardLayout from "../../component/layout/DashboardLayout";
 import AreaChartPanel from "../../component/monitoring/AreaChartPanel";
 import MetricGauge from "../../component/monitoring/MetricGauge";
 import StepChartPanel from "../../component/monitoring/StepChartPanel";
+import { useDeviceContext } from "@/lib/deviceContext";
+import { useDeviceState } from "@/hooks/useDeviceState";
+import { useDeviceTelemetry } from "@/hooks/useDeviceTelemetry";
+import type { TelemetryRecord } from "@/type/api";
 
-const voltageData = [
-  228, 234, 236, 233, 234, 227, 229, 228, 234, 235,
-  234, 233, 238, 227, 232, 224, 229, 233, 231, 237,
-  233, 228, 223, 222, 230, 224,
-];
+const TELEMETRY_LIMIT = 50;
+const MAX_AXIS_LABELS = 6;
 
-const currentPowerData = [
-  230, 1420, 260, 730, 1280, 540, 1050, 610, 1220,
-  270, 1290, 790, 1370, 1510, 1180, 1160, 330, 250,
-  1270, 460, 1400, 1110, 930, 680,
-];
+function formatTimeLabel(iso: string | null) {
+  if (!iso) return "--:--";
 
-const frequencyData = [
-  50.02, 49.96, 49.98, 50.01, 50.05, 49.99,
-  49.94, 50.03, 50.01, 50.07, 50.02, 49.98,
-  49.97, 50.08, 50.01, 50.05, 50.07, 50.02,
-  50.07, 50.03, 50.04, 50.02, 49.93, 50.02,
-];
+  return new Date(iso).toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
-const timeLabels = [
-  "04:41 AM",
-  "04:45 AM",
-  "04:49 AM",
-  "04:53 AM",
-  "04:57 AM",
-  "05:01 AM",
-];
+function buildSeries(
+  records: TelemetryRecord[],
+  selector: (record: TelemetryRecord) => number | null,
+) {
+  // Telemetry comes back newest-first; charts read left-to-right chronologically.
+  const chronological = [...records].reverse();
+
+  return chronological.reduce<{ values: number[]; times: string[] }>(
+    (series, record) => {
+      const value = selector(record);
+
+      if (value == null) {
+        return series;
+      }
+
+      series.values.push(value);
+      series.times.push(formatTimeLabel(record.receivedAt));
+
+      return series;
+    },
+    { values: [], times: [] },
+  );
+}
+
+function sampleLabels(times: string[], maxLabels: number) {
+  if (times.length === 0) {
+    return [];
+  }
+
+  const step = Math.max(
+    1,
+    Math.ceil(times.length / maxLabels),
+  );
+
+  return times.filter((_, index) => index % step === 0);
+}
 
 export default function MonitoringPage() {
+  const { selectedDeviceId } = useDeviceContext();
+  const { state } = useDeviceState(selectedDeviceId);
+  const { records } = useDeviceTelemetry(selectedDeviceId, {
+    limit: TELEMETRY_LIMIT,
+  });
+
+  const voltageSeries = buildSeries(records, (r) => r.voltageB);
+  const currentSeries = buildSeries(records, (r) => r.currentB);
+  const powerSeries = buildSeries(records, (r) => r.powerB);
+  const frequencySeries = buildSeries(records, (r) => r.frequencyB);
+
+  const voltageValue = state?.voltageB ?? 0;
+  const currentValue = state?.currentB ?? 0;
+  const powerValue = state?.powerB ?? 0;
+  const frequencyValue = state?.frequencyB ?? 0;
+
   return (
     <DashboardLayout>
       <main className="min-h-screen bg-[#091225] px-5 py-4 text-slate-100 md:px-6">
         <section className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <MetricGauge
             title="Voltage"
-            value={228.4}
+            value={voltageValue}
             unit="V"
             minimumLabel={0}
             maximumLabel={250}
-            percentage={(228.4 / 250) * 100}
+            percentage={(voltageValue / 250) * 100}
             accentColor="#06b6d4"
             icon={<Zap className="h-4 w-4" />}
           />
 
           <MetricGauge
             title="Current"
-            value={6.2}
+            value={currentValue}
             unit="A"
             minimumLabel={0}
             maximumLabel={20}
-            percentage={(6.2 / 20) * 100}
+            percentage={(currentValue / 20) * 100}
             accentColor="#4ade80"
             icon={<Activity className="h-4 w-4" />}
           />
 
           <MetricGauge
             title="Power"
-            value={1416}
+            value={powerValue}
             unit="W"
             minimumLabel={0}
             maximumLabel={5000}
-            percentage={(1416 / 5000) * 100}
+            percentage={(powerValue / 5000) * 100}
             accentColor="#0ea5e9"
             icon={<Gauge className="h-4 w-4" />}
           />
 
           <MetricGauge
             title="Frequency"
-            value={50.02}
+            value={frequencyValue}
             unit="Hz"
             minimumLabel={45}
             maximumLabel={65}
-            percentage={(50.02 / 65) * 100}
+            percentage={(frequencyValue / 65) * 100}
             accentColor="#22d3ee"
             icon={<Waves className="h-4 w-4" />}
           />
@@ -94,46 +135,53 @@ export default function MonitoringPage() {
         <section className="space-y-4">
           <AreaChartPanel
             title="Voltage History"
-            data={voltageData}
+            data={voltageSeries.values}
             minimumValue={200}
             maximumValue={250}
             yAxisLabels={[250, 240, 230, 220, 210, 200]}
-            xAxisLabels={timeLabels}
+            xAxisLabels={sampleLabels(
+              voltageSeries.times,
+              MAX_AXIS_LABELS,
+            )}
             strokeColor="#06b6d4"
             fillColor="#06b6d4"
           />
 
           <AreaChartPanel
             title="Current & Power Consumption"
-            data={currentPowerData}
+            data={powerSeries.values}
             minimumValue={0}
-            maximumValue={1600}
-            yAxisLabels={[
-              1600,
-              1400,
-              1200,
-              1000,
-              800,
-              600,
-              400,
-              200,
-              0,
-            ]}
-            xAxisLabels={timeLabels}
+            maximumValue={5000}
+            yAxisLabels={[5000, 4000, 3000, 2000, 1000, 0]}
+            xAxisLabels={sampleLabels(
+              powerSeries.times,
+              MAX_AXIS_LABELS,
+            )}
             strokeColor="#0ea5e9"
             fillColor="#0ea5e9"
           />
 
           <StepChartPanel
             title="Frequency Stability"
-            data={frequencyData}
+            data={frequencySeries.values}
             minimumValue={49.8}
             maximumValue={50.2}
             yAxisLabels={[50.2, 50.1, 50.0, 49.9, 49.8]}
-            xAxisLabels={timeLabels}
+            xAxisLabels={sampleLabels(
+              frequencySeries.times,
+              MAX_AXIS_LABELS,
+            )}
             strokeColor="#5eead4"
           />
         </section>
+
+        {currentSeries.values.length === 0 &&
+          powerSeries.values.length === 0 && (
+            <p className="mt-4 text-center text-xs text-slate-500">
+              Current/power history belum tersedia — firmware belum
+              mengirim field ini.
+            </p>
+          )}
 
         <div className="mt-4 flex items-center justify-end gap-2 text-xs text-slate-500">
           <Radio className="h-3.5 w-3.5 text-emerald-400" />
