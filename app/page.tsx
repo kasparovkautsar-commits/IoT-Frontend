@@ -1,3 +1,6 @@
+'use client';
+
+import { useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   CreditCard,
@@ -41,7 +44,9 @@ function MetricCard({
           {value}
         </span>
 
-        <span className="mb-1 text-sm text-slate-400">{unit}</span>
+        <span className="mb-1 text-sm text-slate-400">
+          {unit}
+        </span>
       </div>
 
       <div className="mt-6 border-t border-slate-700 pt-3">
@@ -54,8 +59,14 @@ function MetricCard({
 }
 
 export default function HomePage() {
+  const [relayActive, setRelayActive] = useState(true);
+
+  function handleRelayToggle() {
+    setRelayActive((currentState) => !currentState);
+  }
+
   return (
-    <DashboardLayout title="PowerGrid SCADA">
+    <DashboardLayout title="IoT Monitoring and Control System">
       <section className="mx-auto w-full max-w-7xl">
         <h1 className="text-3xl font-bold tracking-tight text-slate-100">
           System Overview
@@ -108,28 +119,67 @@ export default function HomePage() {
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <article className="flex min-h-24 items-center justify-between rounded-xl border border-slate-700 bg-[#111a2e] p-5">
+          {/* Main Relay */}
+          <article className="flex min-h-28 items-center justify-between rounded-xl border border-slate-700 bg-[#111a2e] p-6">
             <div>
               <p className="text-xs font-semibold tracking-wider text-slate-400">
                 MAIN RELAY
               </p>
 
-              <p className="mt-2 text-lg font-semibold text-slate-200">
-                Active
+              <p
+                className={`mt-2 text-lg font-semibold ${
+                  relayActive
+                    ? 'text-slate-100'
+                    : 'text-slate-400'
+                }`}
+              >
+                {relayActive ? 'Active' : 'Inactive'}
+              </p>
+
+              <p
+                className={`mt-1 text-xs font-semibold ${
+                  relayActive
+                    ? 'text-emerald-400'
+                    : 'text-red-400'
+                }`}
+              >
+                {relayActive ? 'ON' : 'OFF'}
               </p>
             </div>
 
-            <div className="flex h-7 w-14 items-center justify-end rounded-full border border-cyan-400 bg-cyan-400/20 p-1">
-              <div className="h-5 w-5 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.6)]" />
-            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={relayActive}
+              aria-label={
+                relayActive
+                  ? 'Turn main relay off'
+                  : 'Turn main relay on'
+              }
+              onClick={handleRelayToggle}
+              className={`relative h-8 w-16 rounded-full border p-1 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-offset-2 focus:ring-offset-[#111a2e] ${
+                relayActive
+                  ? 'border-cyan-400 bg-cyan-400/25'
+                  : 'border-slate-600 bg-slate-800'
+              }`}
+            >
+              <span
+                className={`block h-6 w-6 rounded-full transition-all duration-300 ${
+                  relayActive
+                    ? 'translate-x-8 bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.8)]'
+                    : 'translate-x-0 bg-slate-500'
+                }`}
+              />
+            </button>
           </article>
 
-          <article className="min-h-24 rounded-xl border border-slate-700 bg-[#111a2e] p-5">
+          {/* RFID Scans */}
+          <article className="min-h-28 rounded-xl border border-slate-700 bg-[#111a2e] p-6">
             <p className="text-xs font-semibold tracking-wider text-slate-400">
               TODAY&apos;S SCANS
             </p>
 
-            <div className="mt-2 flex items-center gap-3">
+            <div className="mt-3 flex items-center gap-3">
               <CreditCard className="h-6 w-6 text-indigo-300" />
 
               <span className="font-mono text-3xl text-slate-100">
@@ -138,18 +188,19 @@ export default function HomePage() {
             </div>
           </article>
 
-          <article className="flex min-h-24 items-center justify-between rounded-xl border border-slate-700 bg-[#111a2e] p-5">
+          {/* System Health */}
+          <article className="flex min-h-28 items-center justify-between rounded-xl border border-slate-700 bg-[#111a2e] p-6">
             <div>
               <p className="text-xs font-semibold tracking-wider text-slate-400">
                 SYSTEM HEALTH
               </p>
 
-              <p className="mt-2 font-mono text-emerald-400">
+              <p className="mt-3 font-mono text-emerald-400">
                 Online &amp; Nominal
               </p>
             </div>
 
-            <div className="h-3 w-3 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.7)]" />
+            <div className="h-3 w-3 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.8)]" />
           </article>
         </div>
       </section>

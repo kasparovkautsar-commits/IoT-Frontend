@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Miota Dashboard',
-  description: 'Industrial IoT Dashboard',
+  title: 'MIOTA Dashboard',
+  description: 'IoT monitoring and control dashboard',
 };
 
 interface RootLayoutProps {
