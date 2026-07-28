@@ -1,6 +1,5 @@
 import {
-  CalendarClock,
-  MapPin,
+  CalendarClock
 } from 'lucide-react';
 
 import RFIDStatusBadge from '@/component/rfid/RFIDStatusBadge';
@@ -15,7 +14,7 @@ export default function RFIDLogTable({
 }: RFIDLogTableProps) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-205 border-collapse">
+      <table className="w-full min-w-160 border-collapse">
         <thead>
           <tr className="border-b border-slate-800 bg-[#0d1729]">
             <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -30,9 +29,7 @@ export default function RFIDLogTable({
               Timestamp
             </th>
 
-            <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Location
-            </th>
+          
 
             <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
               Result
@@ -71,12 +68,7 @@ export default function RFIDLogTable({
                 </div>
               </td>
 
-              <td className="whitespace-nowrap px-5 py-4">
-                <div className="flex items-center gap-2 text-sm text-slate-400">
-                  <MapPin className="h-4 w-4 text-slate-600" />
-                  {log.location}
-                </div>
-              </td>
+              
 
               <td className="whitespace-nowrap px-5 py-4">
                 <RFIDStatusBadge result={log.result} />
@@ -87,7 +79,7 @@ export default function RFIDLogTable({
           {logs.length === 0 && (
             <tr>
               <td
-                colSpan={5}
+                colSpan={4}
                 className="px-5 py-16 text-center"
               >
                 <p className="text-sm font-medium text-slate-400">

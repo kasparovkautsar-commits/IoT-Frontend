@@ -1,126 +1,85 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import * as XLSX from 'xlsx';
 
 import DashboardLayout from '@/component/layout/DashboardLayout';
 import RFIDFilters from '@/component/rfid/RFIDFilters';
 import RFIDLiveFeed from '@/component/rfid/RFIDLiveFeed';
 import RFIDPageHeader from '@/component/rfid/RFIDPageHeader';
+import AddUidModal, {
+  type NewUidPayload,
+} from '@/component/rfid/AddUidModal';
 import RFIDLogTable from '@/component/tables/RFIDLogTable';
 import {
   RFID_LIVE_FEED,
   RFID_LOGS,
 } from '@/data/rfidLogs';
-import type { AccessResult } from '@/type/rfid';
+import type { AccessResult, RFIDLog } from '@/type/rfid';
 
 type ResultFilter = AccessResult | 'all';
 
-function escapeCSVValue(value: string) {
-  const escapedValue = value.replace(/"/g, '""');
-
-  return `"${escapedValue}"`;
-}
-
 export default function RFIDPage() {
+  const [logs, setLogs] = useState<RFIDLog[]>(RFID_LOGS);
   const [search, setSearch] = useState('');
-  const [location, setLocation] = useState('all');
-  const [result, setResult] =
-    useState<ResultFilter>('all');
-
-  const locations = useMemo(() => {
-    return Array.from(
-      new Set(
-        RFID_LOGS.map((log) => log.location)
-      )
-    );
-  }, []);
+  const [result, setResult] = useState<ResultFilter>('all');
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   const filteredLogs = useMemo(() => {
-    const normalizedSearch =
-      search.trim().toLowerCase();
+    const normalizedSearch = search.trim().toLowerCase();
 
-    return RFID_LOGS.filter((log) => {
-      const matchesLocation =
-        location === 'all' ||
-        log.location === location;
-
+    return logs.filter((log) => {
       const matchesResult =
-        result === 'all' ||
-        log.result === result;
+        result === 'all' || log.result === result;
 
       const searchableValues = [
         log.uid,
         log.userName ?? 'Unknown UID',
         log.timestamp,
-        log.location,
         log.result,
       ];
 
       const matchesSearch =
         normalizedSearch.length === 0 ||
         searchableValues.some((value) =>
-          value
-            .toLowerCase()
-            .includes(normalizedSearch)
+          value.toLowerCase().includes(normalizedSearch)
         );
 
-      return (
-        matchesLocation &&
-        matchesResult &&
-        matchesSearch
-      );
+      return matchesResult && matchesSearch;
     });
-  }, [search, location, result]);
+  }, [logs, search, result]);
 
   function handleExport() {
-    const headers = [
-      'UID',
-      'User Name',
-      'Timestamp',
-      'Location',
-      'Result',
-    ];
+    const rows = filteredLogs.map((log) => ({
+      UID: log.uid,
+      'User Name': log.userName ?? 'Unknown UID',
+      Timestamp: log.timestamp,
+      Result: log.result,
+    }));
 
-    const rows = filteredLogs.map((log) => [
-      log.uid,
-      log.userName ?? 'Unknown UID',
-      log.timestamp,
-      log.location,
-      log.result,
-    ]);
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    const workbook = XLSX.utils.book_new();
 
-    const csvContent = [
-      headers,
-      ...rows,
-    ]
-      .map((row) =>
-        row
-          .map((value) =>
-            escapeCSVValue(String(value))
-          )
-          .join(',')
-      )
-      .join('\n');
+    XLSX.utils.book_append_sheet(
+      workbook,
+      worksheet,
+      'RFID Logs'
+    );
 
-    const blob = new Blob([csvContent], {
-      type: 'text/csv;charset=utf-8;',
-    });
-
-    const downloadUrl =
-      URL.createObjectURL(blob);
-
-    const link =
-      document.createElement('a');
-
-    link.href = downloadUrl;
-    link.download = 'rfid-access-logs.csv';
-
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    URL.revokeObjectURL(downloadUrl);
+    XLSX.writeFile(workbook, 'rfid-access-logs.xlsx');
   }
+
+  function handleAddUid(payload: NewUidPayload) {
+  const newLog: RFIDLog = {
+    id: crypto.randomUUID(),
+    uid: payload.uid,
+    userName: payload.label || null,
+    timestamp: new Date().toISOString(),
+    result: 'granted',
+  };
+
+  setLogs((prev) => [newLog, ...prev]);
+}
 
   return (
     <DashboardLayout title="IoT Monitoring and Control System">
@@ -129,15 +88,13 @@ export default function RFIDPage() {
           <RFIDPageHeader
             totalRecords={filteredLogs.length}
             onExport={handleExport}
+            onAddUid={() => setIsAddModalOpen(true)}
           />
 
           <RFIDFilters
             search={search}
-            location={location}
             result={result}
-            locations={locations}
             onSearchChange={setSearch}
-            onLocationChange={setLocation}
             onResultChange={setResult}
           />
         </div>
@@ -147,11 +104,15 @@ export default function RFIDPage() {
             <RFIDLogTable logs={filteredLogs} />
           </div>
 
-          <RFIDLiveFeed
-            items={RFID_LIVE_FEED}
-          />
+          <RFIDLiveFeed items={RFID_LIVE_FEED} />
         </div>
       </div>
+
+      <AddUidModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onSubmit={handleAddUid}
+      />
     </DashboardLayout>
   );
 }

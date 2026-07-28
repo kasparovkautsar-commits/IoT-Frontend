@@ -7,12 +7,12 @@ import {
 
 import DashboardLayout from '@/component/layout/DashboardLayout';
 import GeneralSettingsForm from '@/component/settings/GeneralSettingsForm';
-import NetworkSettingsForm from '@/component/settings/NetworkSettingsForm';
+
 import SettingsActionBar from '@/component/settings/SettingsActionBar';
 import SettingsHeader from '@/component/settings/SettingsHeader';
 import SettingsTabs from '@/component/settings/SettingsTabs';
 import ThresholdSettingsForm from '@/component/settings/ThresholdSettingsForm';
-import UserManagementPanel from '@/component/settings/UserManagementPanel';
+
 import { INITIAL_SETTINGS } from '@/data/settingsData';
 import type {
   SettingsState,
@@ -87,39 +87,16 @@ export default function SettingsPage() {
           activeTab={activeTab}
           onTabChange={setActiveTab}
         />
-
+        
         {activeTab === 'general' && (
           <GeneralSettingsForm
             value={draftSettings.general}
             network={draftSettings.network}
-            onChange={(general) => {
-              setDraftSettings(
-                (current) => ({
-                  ...current,
-                  general,
-                })
-              );
-
-              setMessage(null);
-            }}
           />
         )}
+       
 
-        {activeTab === 'network' && (
-          <NetworkSettingsForm
-            value={draftSettings.network}
-            onChange={(network) => {
-              setDraftSettings(
-                (current) => ({
-                  ...current,
-                  network,
-                })
-              );
-
-              setMessage(null);
-            }}
-          />
-        )}
+     
 
         {activeTab === 'thresholds' && (
           <ThresholdSettingsForm
@@ -139,14 +116,7 @@ export default function SettingsPage() {
           />
         )}
 
-        {activeTab === 'users' && (
-          <UserManagementPanel
-            users={draftSettings.users}
-            onToggleStatus={
-              handleToggleUserStatus
-            }
-          />
-        )}
+      
 
         <SettingsActionBar
           isDirty={isDirty}

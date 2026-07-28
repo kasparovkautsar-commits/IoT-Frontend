@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -255,10 +256,14 @@ function EnergyCostConverter({
 }
 
 export default function HomePage() {
+  
+
   const { selectedDeviceId } = useDeviceContext();
+
   const { state, mutate: mutateState } = useDeviceState(
     selectedDeviceId,
   );
+
   const { health } = useHealth();
 
   const [energyWh, setEnergyWh] = useState(0);

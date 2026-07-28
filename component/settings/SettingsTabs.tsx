@@ -3,9 +3,8 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Gauge,
-  Network,
-  Settings2,
-  Users,
+  Settings2
+
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -28,21 +27,13 @@ const tabs: TabItem[] = [
     label: 'General',
     icon: Settings2,
   },
-  {
-    id: 'network',
-    label: 'Network',
-    icon: Network,
-  },
+
   {
     id: 'thresholds',
     label: 'Thresholds',
     icon: Gauge,
-  },
-  {
-    id: 'users',
-    label: 'User Mgmt',
-    icon: Users,
-  },
+  }
+ 
 ];
 
 export default function SettingsTabs({

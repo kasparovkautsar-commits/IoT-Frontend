@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 import { DeviceProvider } from '@/lib/deviceContext';
+import { AuthProvider } from '@/lib/auth/AuthProvider';
 
 import './globals.css';
 
@@ -20,7 +21,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <DeviceProvider>{children}</DeviceProvider>
+        <AuthProvider>
+          <DeviceProvider>
+            {children}
+          </DeviceProvider>
+        </AuthProvider>
       </body>
     </html>
   );

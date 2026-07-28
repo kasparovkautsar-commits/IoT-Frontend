@@ -1,13 +1,15 @@
-import { Download, Radio } from 'lucide-react';
+import { Download, Plus, Radio } from 'lucide-react';
 
 interface RFIDPageHeaderProps {
   totalRecords: number;
   onExport: () => void;
+  onAddUid: () => void;
 }
 
 export default function RFIDPageHeader({
   totalRecords,
   onExport,
+  onAddUid,
 }: RFIDPageHeaderProps) {
   return (
     <div className="flex flex-col gap-4 border-b border-slate-800 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
@@ -27,7 +29,7 @@ export default function RFIDPageHeader({
         </div>
 
         <p className="mt-1 text-sm text-slate-500">
-          Monitor RFID access activity across all locations.
+          Monitor RFID access activity in real time.
         </p>
 
         <p className="mt-2 text-xs text-slate-600">
@@ -35,15 +37,26 @@ export default function RFIDPageHeader({
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={onExport}
-        disabled={totalRecords === 0}
-        className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-4 text-sm font-semibold text-cyan-400 transition-colors hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        <Download className="h-4 w-4" />
-        Export
-      </button>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onAddUid}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-400"
+        >
+          <Plus className="h-4 w-4" />
+          Add UID
+        </button>
+
+        <button
+          type="button"
+          onClick={onExport}
+          disabled={totalRecords === 0}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-4 text-sm font-semibold text-cyan-400 transition-colors hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Download className="h-4 w-4" />
+          Export
+        </button>
+      </div>
     </div>
   );
 }

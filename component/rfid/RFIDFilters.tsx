@@ -8,21 +8,15 @@ type ResultFilter = AccessResult | 'all';
 
 interface RFIDFiltersProps {
   search: string;
-  location: string;
   result: ResultFilter;
-  locations: string[];
   onSearchChange: (value: string) => void;
-  onLocationChange: (value: string) => void;
   onResultChange: (value: ResultFilter) => void;
 }
 
 export default function RFIDFilters({
   search,
-  location,
   result,
-  locations,
   onSearchChange,
-  onLocationChange,
   onResultChange,
 }: RFIDFiltersProps) {
   return (
@@ -35,29 +29,7 @@ export default function RFIDFilters({
         </span>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-3">
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-slate-500">
-            Location
-          </span>
-
-          <select
-            value={location}
-            onChange={(event) =>
-              onLocationChange(event.target.value)
-            }
-            className="h-10 rounded-lg border border-slate-700 bg-[#111a2e] px-3 text-sm text-slate-200 outline-none focus:border-cyan-500"
-          >
-            <option value="all">All locations</option>
-
-            {locations.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </label>
-
+      <div className="grid gap-3 md:grid-cols-2">
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-slate-500">
             Result
@@ -92,7 +64,7 @@ export default function RFIDFilters({
               onChange={(event) =>
                 onSearchChange(event.target.value)
               }
-              placeholder="Search UID, user, location..."
+              placeholder="Search UID, user..."
               className="h-10 w-full rounded-lg border border-slate-700 bg-[#111a2e] pl-9 pr-3 text-sm text-slate-200 outline-none placeholder:text-slate-600 focus:border-cyan-500"
             />
           </div>

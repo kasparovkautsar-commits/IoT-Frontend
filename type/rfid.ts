@@ -5,7 +5,6 @@ export interface RFIDLog {
   uid: string;
   userName: string | null;
   timestamp: string;
-  location: string;
   result: AccessResult;
 }
 

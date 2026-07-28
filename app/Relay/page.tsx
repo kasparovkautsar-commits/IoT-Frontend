@@ -5,13 +5,11 @@ import {
   Activity,
   Clock,
   Plug,
-  ShieldCheck,
   Wifi,
 } from 'lucide-react';
 
 import DashboardLayout from '@/component/layout/DashboardLayout';
 import MainRelayPanel from '@/component/relay/MainRelayPanel';
-import ManualOverridePanel from '@/component/relay/ManualOverridePanel';
 import OverrideConfirmationModal from '@/component/relay/OverrideConfirmationModal';
 import RelayMetricCard from '@/component/relay/RelayMetricCard';
 import RelayPageHeader from '@/component/relay/RelayPageHeader';
@@ -154,76 +152,53 @@ export default function RelayPage() {
             />
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2 xl:col-span-5">
+          <div className="grid gap-5  xl:col-span-5">
             <RelayMetricCard
-              label="Last Update"
-              value={formatLastSeen(state?.lastSeen ?? null)}
-              description="Last time the device reported in"
-              icon={Clock}
-              tone="cyan"
-            />
+  label="Last Update"
+  value={formatLastSeen(state?.lastSeen ?? null)}
+  description="Last time the device reported in"
+  icon={Clock}
+  tone="cyan"
+/>
 
-            <RelayMetricCard
-              label="Current State"
-              value={
-                isRelayOn
-                  ? 'Connected'
-                  : 'Disconnected'
-              }
-              description={
-                isRelayOn
-                  ? 'Load circuit is energized'
-                  : 'Load circuit is isolated'
-              }
-              icon={Plug}
-              tone={
-                isRelayOn ? 'green' : 'red'
-              }
-              status={connectionState}
-            />
+<RelayMetricCard
+  label="Current State"
+  value={
+    isRelayOn
+      ? 'Connected'
+      : 'Disconnected'
+  }
+  description={
+    isRelayOn
+      ? 'Load circuit is energized'
+      : 'Load circuit is isolated'
+  }
+  icon={Plug}
+  tone={
+    isRelayOn ? 'green' : 'red'
+  }
+  status={connectionState}
+/>
 
-            <RelayMetricCard
-              label="System"
-              value={isOnline ? 'Online' : 'Offline'}
-              description="Relay node connectivity"
-              icon={Wifi}
-              tone={isOnline ? 'green' : 'red'}
-              status={isOnline ? 'online' : 'offline'}
-            />
+<RelayMetricCard
+  label="System"
+  value={isOnline ? 'Online' : 'Offline'}
+  description="Relay node connectivity"
+  icon={Wifi}
+  tone={isOnline ? 'green' : 'red'}
+  status={isOnline ? 'online' : 'offline'}
+/>
 
-            <RelayMetricCard
-              label="Load Protection"
-              value="Armed"
-              description="Protection rules are active (simulated — not reported by backend)"
-              icon={ShieldCheck}
-              tone="amber"
-              status={
-                RELAY_DEVICE.protectionState
-              }
-            />
+           
           </div>
         </div>
 
-        <div className="grid gap-5 xl:grid-cols-12">
-          <div className="xl:col-span-7">
-            <UpcomingEventsPanel
-              events={RELAY_EVENTS}
-              onEdit={handleEditSchedule}
-            />
-          </div>
-
-          <div className="xl:col-span-5">
-            <ManualOverridePanel
-              isRelayOn={isRelayOn}
-              interlockEngaged={
-                RELAY_DEVICE.interlockEngaged
-              }
-              onInitiate={() =>
-                setIsOverrideModalOpen(true)
-              }
-            />
-          </div>
-        </div>
+       <div>
+  <UpcomingEventsPanel
+    events={RELAY_EVENTS}
+    onEdit={handleEditSchedule}
+  />
+</div>
       </div>
 
       <OverrideConfirmationModal
