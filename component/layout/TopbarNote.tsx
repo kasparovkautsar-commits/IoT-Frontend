@@ -23,6 +23,7 @@ import { useDeviceContext } from '@/lib/deviceContext';
 import ActivityPopover from './ActivityPopover';
 import GlobalSearch from './GlobalSearch';
 import NotificationPopover from './NotificationPopover';
+import ConfirmDialog from '@/component/ui/ConfirmDialog';
 
 interface TopbarNoteProps {
   title?: string;
@@ -114,6 +115,11 @@ export default function TopbarNote({
   const [
     isActivityOpen,
     setIsActivityOpen,
+  ] = useState(false);
+
+  const [
+    isLogoutConfirmOpen,
+    setIsLogoutConfirmOpen,
   ] = useState(false);
 
   const [currentTime, setCurrentTime] =
@@ -220,10 +226,19 @@ export default function TopbarNote({
     );
   }
 
-  function handleLogout() {
-  logout();
-  router.push('/login');
-}
+  function handleLogoutClick() {
+    setIsLogoutConfirmOpen(true);
+  }
+
+  function handleConfirmLogout() {
+    setIsLogoutConfirmOpen(false);
+    logout();
+    router.push('/login');
+  }
+
+  function handleCancelLogout() {
+    setIsLogoutConfirmOpen(false);
+  }
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-800 bg-[#0a0e17] px-4 sm:px-6">
@@ -313,13 +328,24 @@ export default function TopbarNote({
             )}
           </div>
         </div>
+
         <button
-  onClick={handleLogout}
-  className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
->
-  Logout
-</button>
+          onClick={handleLogoutClick}
+          className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
+        >
+          Logout
+        </button>
       </div>
+
+      <ConfirmDialog
+        isOpen={isLogoutConfirmOpen}
+        title="Logout from the system?"
+        description="You will be logged out of this system and will need to log in again to access the dashboard."
+        confirmLabel="Logout"
+        cancelLabel="Back"
+        onConfirm={handleConfirmLogout}
+        onCancel={handleCancelLogout}
+      />
     </header>
   );
 }
