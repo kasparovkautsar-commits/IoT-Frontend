@@ -15,20 +15,17 @@ import DeviceStatusHeader from '@/component/devices/DeviceStatusHeader';
 import SystemEventsPanel, {
   type EventLevelFilter,
 } from '@/component/devices/SystemEventsPanel';
-import {
-  DEVICE_SYSTEMS,
-  SYSTEM_EVENTS,
-} from '@/data/deviceStatusData';
-import type { DeviceStatus, DeviceSystem } from '@/type/deviceStatus';
+import { DEVICE_SYSTEMS } from '@/data/deviceStatusData';
+import type {
+  DeviceStatus,
+  DeviceSystem,
+  SystemEvent,
+  SystemEventLevel,
+} from '@/type/deviceStatus';
+import type { RelayCommandHistoryItem } from '@/type/api';
 import { useDeviceContext } from '@/lib/deviceContext';
 import { useHealth } from '@/hooks/useHealth';
-
-// ESP32 entries: identity/status/last-seen are real (from GET /api/devices). The `metrics`
-// sub-array (Signal, Last Comm) has no backend source yet — reused from the static mock as a
-// placeholder, see docs/API_INTEGRATION.md.
-const ESP32_METRICS_PLACEHOLDER =
-  DEVICE_SYSTEMS.find((device) => device.kind === 'esp32')
-    ?.metrics ?? [];
+import { useRelayCommandHistory } from '@/hooks/useRelayCommandHistory';
 
 function connectionToDeviceStatus(
   status: 'unknown' | 'online' | 'offline',
@@ -45,15 +42,60 @@ function formatUpdatedAt(iso: string) {
   });
 }
 
+const SOURCE_LABELS: Record<string, string> = {
+  dashboard: 'dashboard',
+  rfid: 'RFID tap',
+  boot: 'device boot',
+};
+
+function relayCommandToSystemEvent(
+  item: RelayCommandHistoryItem,
+): SystemEvent {
+  const level: SystemEventLevel =
+    item.status === 'failed' || item.status === 'timeout'
+      ? 'error'
+      : item.status === 'executed'
+        ? 'info'
+        : 'warning';
+
+  const timestampSource =
+    item.acknowledgedAt ?? item.sentAt ?? item.requestedAt;
+
+  const sourceLabel =
+    SOURCE_LABELS[item.source] ?? item.source;
+
+  const errorSuffix = item.errorMessage
+    ? `: ${item.errorMessage}`
+    : '';
+
+  return {
+    id: item.commandId,
+    timestamp: formatUpdatedAt(timestampSource),
+    level,
+    message: `${item.deviceId}: relay requested ${
+      item.requestedState ? 'ON' : 'OFF'
+    } via ${sourceLabel} — ${item.status}${errorSuffix}`,
+  };
+}
+
 export default function DevicesPage() {
   const {
     devices,
+    selectedDeviceId,
     refresh: refreshDevices,
   } = useDeviceContext();
 
   const { health, mutate: refreshHealth } = useHealth();
 
+  const { history: relayHistory } = useRelayCommandHistory(
+    selectedDeviceId,
+  );
+
   const deviceSystems = useMemo<DeviceSystem[]>(() => {
+    // ESP32 identity/status/last-seen are real (GET /api/devices). No backend source exists
+    // for signal strength, message rate, latency, etc. (confirmed by reading the backend's own
+    // source, not just its docs — see docs/API_INTEGRATION.md) — metrics stay empty rather than
+    // showing invented numbers.
     const esp32Entries: DeviceSystem[] = devices.map(
       (device) => ({
         id: `device-${device.deviceId}`,
@@ -63,7 +105,7 @@ export default function DevicesPage() {
         status: connectionToDeviceStatus(device.status),
         primaryLabel: 'Last Seen',
         primaryValue: formatUpdatedAt(device.updatedAt),
-        metrics: ESP32_METRICS_PLACEHOLDER,
+        metrics: [],
       }),
     );
 
@@ -78,10 +120,19 @@ export default function DevicesPage() {
             : health.dependencies.mqtt === 'up'
               ? 'connected'
               : 'error',
+          primaryLabel: 'Broker Connection',
+          primaryValue: !health
+            ? '–'
+            : health.dependencies.mqtt === 'up'
+              ? 'Connected'
+              : 'Disconnected',
+          metrics: [],
         } satisfies DeviceSystem;
       }
 
       if (device.kind === 'postgresql') {
+        const pool = health?.postgresPool ?? null;
+
         return {
           ...device,
           status: !health
@@ -89,6 +140,17 @@ export default function DevicesPage() {
             : health.dependencies.postgres === 'up'
               ? 'healthy'
               : 'error',
+          primaryValue: pool
+            ? `${pool.activeConnections} / ${pool.maxConnections}`
+            : '– / –',
+          progress: pool
+            ? {
+                value: pool.activeConnections,
+                max: pool.maxConnections,
+                label: 'Connection pool usage',
+              }
+            : undefined,
+          metrics: [],
         } satisfies DeviceSystem;
       }
 
@@ -100,6 +162,13 @@ export default function DevicesPage() {
             : health.status === 'ok'
               ? 'healthy'
               : 'degraded',
+          primaryLabel: 'API Status',
+          primaryValue: !health
+            ? '–'
+            : health.status === 'ok'
+              ? 'Operational'
+              : 'Degraded',
+          metrics: [],
         } satisfies DeviceSystem;
       }
 
@@ -155,16 +224,21 @@ export default function DevicesPage() {
     );
   }, [search, deviceSystems]);
 
+  const systemEvents = useMemo(
+    () => relayHistory.map(relayCommandToSystemEvent),
+    [relayHistory],
+  );
+
   const filteredEvents = useMemo(() => {
     if (levelFilter === 'all') {
-      return SYSTEM_EVENTS;
+      return systemEvents;
     }
 
-    return SYSTEM_EVENTS.filter(
+    return systemEvents.filter(
       (event) =>
         event.level === levelFilter
     );
-  }, [levelFilter]);
+  }, [levelFilter, systemEvents]);
 
   async function handleSync() {
     if (isSyncing) {

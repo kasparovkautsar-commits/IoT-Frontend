@@ -149,16 +149,18 @@ export default function DeviceStatusCard({
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-2 gap-4 border-t border-slate-800 pt-4">
-        {device.metrics.map((metric) => (
-          <DeviceMetricRow
-            key={metric.id}
-            label={metric.label}
-            value={metric.value}
-            tone={metric.tone}
-          />
-        ))}
-      </div>
+      {device.metrics.length > 0 && (
+        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-slate-800 pt-4">
+          {device.metrics.map((metric) => (
+            <DeviceMetricRow
+              key={metric.id}
+              label={metric.label}
+              value={metric.value}
+              tone={metric.tone}
+            />
+          ))}
+        </div>
+      )}
     </article>
   );
 }

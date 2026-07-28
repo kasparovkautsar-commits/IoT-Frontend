@@ -1,7 +1,4 @@
-import type {
-  DeviceSystem,
-  SystemEvent,
-} from '@/type/deviceStatus';
+import type { DeviceSystem } from '@/type/deviceStatus';
 
 export const DEVICE_SYSTEMS: DeviceSystem[] = [
   {
@@ -95,50 +92,5 @@ export const DEVICE_SYSTEMS: DeviceSystem[] = [
         value: '14%',
       },
     ],
-  },
-];
-
-export const SYSTEM_EVENTS: SystemEvent[] = [
-  {
-    id: 'event-001',
-    timestamp: '14:02:45.102',
-    level: 'info',
-    message:
-      'Database handshake successful. Pool initialized.',
-  },
-  {
-    id: 'event-002',
-    timestamp: '14:02:44.890',
-    level: 'info',
-    message:
-      'MQTT Broker connection established on tcp://10.0.0.5:1883.',
-  },
-  {
-    id: 'event-003',
-    timestamp: '14:01:12.004',
-    level: 'warning',
-    message:
-      'API Gateway latency spike detected (>400ms). Scaling instance group.',
-  },
-  {
-    id: 'event-004',
-    timestamp: '14:01:05.111',
-    level: 'info',
-    message:
-      'ESP32_Node_01 authenticated successfully via TLS.',
-  },
-  {
-    id: 'event-005',
-    timestamp: '13:59:50.220',
-    level: 'error',
-    message:
-      'Relay_Controller_03 heartbeat timeout. Attempting reconnect...',
-  },
-  {
-    id: 'event-006',
-    timestamp: '13:59:51.100',
-    level: 'info',
-    message:
-      'Relay_Controller_03 reconnected. State synchronized.',
   },
 ];

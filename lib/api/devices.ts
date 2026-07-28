@@ -4,6 +4,7 @@ import type {
   DeviceState,
   DeviceSummary,
   HealthResponse,
+  RelayCommandHistoryItem,
   RelayCommandResponse,
   TelemetryQuery,
   TelemetryRecord,
@@ -60,5 +61,16 @@ export function postRelay(deviceId: string, state: boolean) {
 export function getCommand(commandId: string) {
   return apiFetch<CommandStatusResponse>(
     `/api/commands/${commandId}`,
+  );
+}
+
+export function getRelayCommandHistory(
+  deviceId: string,
+  limit?: number,
+) {
+  const qs = limit ? `?limit=${limit}` : '';
+
+  return apiFetch<RelayCommandHistoryItem[]>(
+    `/api/devices/${deviceId}/relay-commands${qs}`,
   );
 }

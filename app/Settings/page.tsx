@@ -6,7 +6,6 @@ import {
 } from 'react';
 
 import DashboardLayout from '@/component/layout/DashboardLayout';
-import TopbarNote from '@/component/layout/TopbarNote';
 import GeneralSettingsForm from '@/component/settings/GeneralSettingsForm';
 import NetworkSettingsForm from '@/component/settings/NetworkSettingsForm';
 import SettingsActionBar from '@/component/settings/SettingsActionBar';
@@ -80,11 +79,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <DashboardLayout
-      topbar={
-        <TopbarNote title="IoT Monitoring and Control System" />
-      }
-    >
+    <DashboardLayout title="IoT Monitoring and Control System">
       <div className="space-y-5 p-4 sm:p-6">
         <SettingsHeader />
 

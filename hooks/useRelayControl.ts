@@ -6,7 +6,7 @@ import type { RelayCommandStatus } from '@/type/api';
 // See ../../clean-backend-dotnet/docs/API_REFERENCE.md §3 — POST /relay only means the
 // command was published to MQTT, not that the ESP32 executed it. We must poll
 // GET /commands/{id} until it settles, mirroring the fetch example in that doc.
-const POLL_INTERVAL_MS = 1_500;
+const POLL_INTERVAL_MS = 800;
 const POLL_TIMEOUT_MS = 35_000;
 
 const SETTLED_STATUSES: RelayCommandStatus[] = [

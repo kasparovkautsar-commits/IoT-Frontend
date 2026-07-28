@@ -69,6 +69,25 @@ export interface CommandStatusResponse {
   errorMessage: string | null;
 }
 
+// Source of the relay change, as reported by the ESP32 in relay/state — "dashboard" for
+// commands sent from this app, "rfid"/"boot" for changes triggered directly on the device.
+export type RelayCommandSource = 'dashboard' | 'rfid' | 'boot' | string;
+
+export interface RelayCommandHistoryItem {
+  // Not a GUID for device-initiated rows ("rfid-<guid>"/"boot-<guid>") — see
+  // docs/API_INTEGRATION.md. Don't assume this parses as a UUID.
+  commandId: string;
+  deviceId: string;
+  requestedState: boolean;
+  actualState: boolean | null;
+  source: RelayCommandSource;
+  status: RelayCommandStatus;
+  requestedAt: string;
+  sentAt: string | null;
+  acknowledgedAt: string | null;
+  errorMessage: string | null;
+}
+
 export type DependencyStatus = 'up' | 'down';
 
 export interface HealthResponse {
@@ -79,6 +98,11 @@ export interface HealthResponse {
     postgres: DependencyStatus;
     mqtt: DependencyStatus;
   };
+  // Only populated when dependencies.postgres === 'up'.
+  postgresPool: {
+    activeConnections: number;
+    maxConnections: number;
+  } | null;
 }
 
 export interface ProblemDetails {
