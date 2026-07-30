@@ -110,3 +110,43 @@ export interface ProblemDetails {
   title: string;
   status: number;
 }
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  expiresAt: string;
+}
+
+// Global whitelist entry — not per-device. `label` is free text, not a user/account identity.
+export interface RfidCard {
+  uid: string;
+  label: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AddRfidCardRequest {
+  uid: string;
+  label?: string;
+}
+
+export interface UpdateRfidCardRequest {
+  isActive?: boolean;
+  label?: string;
+}
+
+// Raw scan log, including rejected scans. `recognized` is decided by firmware locally, backend
+// just records it. `scannedAt` is usually null (firmware doesn't send it yet) — use `receivedAt`.
+export interface RfidEvent {
+  id: number;
+  deviceId: string;
+  uid: string;
+  recognized: boolean;
+  scannedAt: string | null;
+  receivedAt: string;
+}

@@ -10,6 +10,7 @@ import {
 import useSWR from 'swr';
 
 import { getDevices } from '@/lib/api/devices';
+import { useAuthContext } from '@/lib/auth/AuthProvider';
 import type { DeviceSummary } from '@/type/api';
 
 const SELECTED_DEVICE_STORAGE_KEY = 'miota:selectedDeviceId';
@@ -26,9 +27,15 @@ interface DeviceContextValue {
 const DeviceContext = createContext<DeviceContextValue | null>(null);
 
 export function DeviceProvider({ children }: { children: ReactNode }) {
+  const { isAuthenticated } = useAuthContext();
+
   const { data, error, isLoading, mutate } = useSWR<
     DeviceSummary[]
-  >('/api/devices', getDevices, { refreshInterval: 30_000 });
+  >(
+    isAuthenticated ? '/api/devices' : null,
+    getDevices,
+    { refreshInterval: 30_000 },
+  );
 
   const devices = data ?? [];
 

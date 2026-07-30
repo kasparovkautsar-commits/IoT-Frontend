@@ -10,9 +10,11 @@ import {
 
 import {
   getToken,
+  getTokenExpiry,
   saveToken,
   removeToken,
 } from './session';
+import { postLogin } from '@/lib/api/auth';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -47,9 +49,16 @@ export function AuthProvider({
 
   useEffect(() => {
     const stored = getToken();
+    const expiresAt = getTokenExpiry();
 
-    if (stored) {
+    if (
+      stored &&
+      expiresAt &&
+      new Date(expiresAt).getTime() > Date.now()
+    ) {
       setToken(stored);
+    } else if (stored) {
+      removeToken();
     }
 
     setLoading(false);
@@ -59,21 +68,17 @@ export function AuthProvider({
     username: string,
     password: string
   ) {
-    if (
-      username === 'admin' &&
-      password === 'admin123'
-    ) {
-      const fakeToken =
-        'iot-demo-token';
+    try {
+      const { token: realToken, expiresAt } =
+        await postLogin({ username, password });
 
-      saveToken(fakeToken);
-
-      setToken(fakeToken);
+      saveToken(realToken, expiresAt);
+      setToken(realToken);
 
       return true;
+    } catch {
+      return false;
     }
-
-    return false;
   }
 
   function logout() {

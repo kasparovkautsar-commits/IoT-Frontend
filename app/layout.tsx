@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { DeviceProvider } from '@/lib/deviceContext';
 import { AuthProvider } from '@/lib/auth/AuthProvider';
+import { RealtimeStreamProvider } from '@/lib/realtime/RealtimeStreamProvider';
 
 import './globals.css';
 
@@ -22,9 +23,11 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <AuthProvider>
-          <DeviceProvider>
-            {children}
-          </DeviceProvider>
+          <RealtimeStreamProvider>
+            <DeviceProvider>
+              {children}
+            </DeviceProvider>
+          </RealtimeStreamProvider>
         </AuthProvider>
       </body>
     </html>

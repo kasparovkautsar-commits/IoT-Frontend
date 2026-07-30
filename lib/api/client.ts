@@ -20,7 +20,7 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
 }
 
@@ -61,7 +61,9 @@ export async function apiFetch<T>(
 
     if (
       typeof window !==
-      'undefined'
+        'undefined' &&
+      window.location.pathname !==
+        '/login'
     ) {
       window.location.href =
         '/login';
@@ -88,5 +90,8 @@ export async function apiFetch<T>(
     );
   }
 
-  return res.json() as Promise<T>;
+  // Some endpoints (POST/PATCH/DELETE /rfid-cards) return 201/204 with no body.
+  const text = await res.text();
+
+  return (text ? JSON.parse(text) : undefined) as T;
 }

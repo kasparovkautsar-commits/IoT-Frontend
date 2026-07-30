@@ -12,7 +12,7 @@ export interface NewUidPayload {
 interface AddUidModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (payload: NewUidPayload) => void;
+  onSubmit: (payload: NewUidPayload) => Promise<void>;
 }
 
 export default function AddUidModal({
@@ -23,15 +23,17 @@ export default function AddUidModal({
   const [uid, setUid] = useState('');
   const [label, setLabel] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleClose() {
     setUid('');
     setLabel('');
     setError('');
+    setIsSubmitting(false);
     onClose();
   }
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
 
     if (uid.trim().length === 0) {
@@ -39,12 +41,23 @@ export default function AddUidModal({
       return;
     }
 
-    onSubmit({
-      uid: uid.trim(),
-      label: label.trim(),
-    });
+    setIsSubmitting(true);
 
-    handleClose();
+    try {
+      await onSubmit({
+        uid: uid.trim(),
+        label: label.trim(),
+      });
+
+      handleClose();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal menambahkan UID.',
+      );
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -98,9 +111,10 @@ export default function AddUidModal({
 
           <button
             type="submit"
-            className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-400"
+            disabled={isSubmitting}
+            className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Add UID
+            {isSubmitting ? 'Adding...' : 'Add UID'}
           </button>
         </div>
       </form>
