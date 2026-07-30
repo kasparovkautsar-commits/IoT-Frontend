@@ -1,7 +1,11 @@
 import useSWR from 'swr';
 
 import { getDeviceState } from '@/lib/api/devices';
-const POLL_INTERVAL_MS = 1_500;
+
+// device-state is pushed live via SSE (see RealtimeStreamProvider) -- this is just the
+// safety-net refresh, not the primary update path, hence the same order of magnitude as
+// useRfidEvents' interval rather than the old pre-SSE 1500ms.
+const POLL_INTERVAL_MS = 30_000;
 
 export function useDeviceState(deviceId: string | null) {
   const { data, error, isLoading, mutate } = useSWR(
