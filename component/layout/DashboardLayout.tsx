@@ -1,8 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 
 import { useAuth } from '@/lib/auth/useAuth';
 
@@ -19,8 +19,10 @@ export default function DashboardLayout({
   title = 'IoT Monitoring and Control System',
 }: DashboardLayoutProps) {
   const router = useRouter();
+  const pathname = usePathname();
 
   const { isAuthenticated } = useAuth();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -28,36 +30,38 @@ export default function DashboardLayout({
     }
   }, [isAuthenticated, router]);
 
+  // Auto-close drawer on route change (mobile/tablet navigation)
+  useEffect(() => {
+    setIsSidebarOpen(false);
+  }, [pathname]);
+
   if (!isAuthenticated) {
     return null;
   }
 
   return (
     <div className="h-screen overflow-hidden bg-[#091225] text-slate-100">
-
       <div className="flex h-full">
-
-        {/* SIDEBAR LOCK */}
-        <div className="sticky top-0 h-screen shrink-0">
-          <Sidebar />
-        </div>
+        <Sidebar
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
+        />
 
         <div className="flex min-w-0 flex-1 flex-col">
-
           {/* TOPBAR LOCK */}
-          <div className="sticky top-0 z-50">
-            <TopbarNote title={title} />
+          <div className="sticky top-0 z-30">
+            <TopbarNote
+              title={title}
+              onMenuClick={() => setIsSidebarOpen(true)}
+            />
           </div>
 
           {/* CONTENT SCROLL */}
           <main className="flex-1 overflow-y-auto">
             {children}
           </main>
-
         </div>
-
       </div>
-
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { useAuth } from '@/lib/auth/useAuth';
 import {
   Bell,
   Clock,
+  Menu,
+  LogOut,
 } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -27,6 +29,7 @@ import ConfirmDialog from '@/component/ui/ConfirmDialog';
 
 interface TopbarNoteProps {
   title?: string;
+  onMenuClick: () => void;
 }
 
 function DeviceSelector() {
@@ -39,7 +42,7 @@ function DeviceSelector() {
 
   if (isLoading && devices.length === 0) {
     return (
-      <span className="text-xs text-slate-500">
+      <span className="hidden text-xs text-slate-500 md:inline">
         Loading devices…
       </span>
     );
@@ -47,7 +50,7 @@ function DeviceSelector() {
 
   if (devices.length === 0) {
     return (
-      <span className="text-xs text-slate-500">
+      <span className="hidden text-xs text-slate-500 md:inline">
         No devices registered
       </span>
     );
@@ -57,7 +60,7 @@ function DeviceSelector() {
     const device = devices[0];
 
     return (
-      <div className="flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/60 px-2.5 py-1">
+      <div className="hidden items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/60 px-2.5 py-1 md:flex">
         <span
           className={`h-1.5 w-1.5 rounded-full ${
             device.status === 'online'
@@ -81,7 +84,7 @@ function DeviceSelector() {
       onChange={(event) =>
         setSelectedDeviceId(event.target.value)
       }
-      className="rounded-full border border-slate-700 bg-slate-800/60 px-3 py-1 text-xs font-medium text-slate-300 outline-none focus:border-cyan-400"
+      className="hidden rounded-full border border-slate-700 bg-slate-800/60 px-3 py-1 text-xs font-medium text-slate-300 outline-none focus:border-cyan-400 md:block"
       aria-label="Select device"
     >
       {devices.map((device) => (
@@ -95,6 +98,7 @@ function DeviceSelector() {
 
 export default function TopbarNote({
   title = 'IoT Monitoring and Control System',
+  onMenuClick,
 }: TopbarNoteProps) {
   const router = useRouter();
   const { logout } = useAuth();
@@ -104,44 +108,21 @@ export default function TopbarNote({
     pathname === '/monitoring' ||
     pathname.startsWith('/monitoring/');
 
-  const actionsRef =
-    useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
 
-  const [
-    isNotificationOpen,
-    setIsNotificationOpen,
-  ] = useState(false);
+  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const [isActivityOpen, setIsActivityOpen] = useState(false);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
+  const [currentTime, setCurrentTime] = useState('');
 
-  const [
-    isActivityOpen,
-    setIsActivityOpen,
-  ] = useState(false);
-
-  const [
-    isLogoutConfirmOpen,
-    setIsLogoutConfirmOpen,
-  ] = useState(false);
-
-  const [currentTime, setCurrentTime] =
-    useState('');
-
-  const [
-    notifications,
-    setNotifications,
-  ] = useState(() =>
-    TOPBAR_NOTIFICATIONS.map(
-      (notification) => ({
-        ...notification,
-      })
-    )
+  const [notifications, setNotifications] = useState(() =>
+    TOPBAR_NOTIFICATIONS.map((notification) => ({ ...notification }))
   );
 
   const unreadCount = useMemo(
     () =>
-      notifications.filter(
-        (notification) =>
-          !notification.read
-      ).length,
+      notifications.filter((notification) => !notification.read)
+        .length,
     [notifications]
   );
 
@@ -158,54 +139,31 @@ export default function TopbarNote({
     }
 
     updateTime();
-
-    const intervalId =
-      window.setInterval(updateTime, 1000);
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
+    const intervalId = window.setInterval(updateTime, 1000);
+    return () => window.clearInterval(intervalId);
   }, []);
 
   useEffect(() => {
-    function handleMouseDown(
-      event: MouseEvent
-    ) {
+    function handleMouseDown(event: MouseEvent) {
       if (
         actionsRef.current &&
-        !actionsRef.current.contains(
-          event.target as Node
-        )
+        !actionsRef.current.contains(event.target as Node)
       ) {
         setIsNotificationOpen(false);
         setIsActivityOpen(false);
       }
     }
 
-    window.addEventListener(
-      'mousedown',
-      handleMouseDown
-    );
-
-    return () => {
-      window.removeEventListener(
-        'mousedown',
-        handleMouseDown
-      );
-    };
+    window.addEventListener('mousedown', handleMouseDown);
+    return () =>
+      window.removeEventListener('mousedown', handleMouseDown);
   }, []);
 
-  function handleNotificationSelect(
-    id: string,
-    href?: string
-  ) {
+  function handleNotificationSelect(id: string, href?: string) {
     setNotifications((current) =>
       current.map((notification) =>
         notification.id === id
-          ? {
-              ...notification,
-              read: true,
-            }
+          ? { ...notification, read: true }
           : notification
       )
     );
@@ -219,10 +177,7 @@ export default function TopbarNote({
 
   function handleMarkAllRead() {
     setNotifications((current) =>
-      current.map((notification) => ({
-        ...notification,
-        read: true,
-      }))
+      current.map((notification) => ({ ...notification, read: true }))
     );
   }
 
@@ -241,16 +196,25 @@ export default function TopbarNote({
   }
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-800 bg-[#0a0e17] px-4 sm:px-6">
-      <div className="flex min-w-0 items-center gap-3">
-        <h1 className="truncate text-base font-semibold text-cyan-400 sm:text-lg">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-[#0a0e17] px-3 sm:px-6">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        {/* Hamburger, mobile/tablet only */}
+        <button
+          type="button"
+          onClick={onMenuClick}
+          className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-800/60 hover:text-slate-200 lg:hidden"
+          aria-label="Open menu"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+
+        <h1 className="truncate text-sm font-semibold text-cyan-400 sm:text-base lg:text-lg">
           {title}
         </h1>
 
         {isMonitoringPage && (
-          <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1">
+          <div className="hidden shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 sm:flex">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-
             <span className="text-[10px] font-semibold tracking-widest text-emerald-400">
               LIVE
             </span>
@@ -258,25 +222,19 @@ export default function TopbarNote({
         )}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <DeviceSelector />
 
-        <GlobalSearch
-          items={TOPBAR_SEARCH_ITEMS}
-        />
+        <div className="hidden sm:block">
+          <GlobalSearch items={TOPBAR_SEARCH_ITEMS} />
+        </div>
 
-        <div
-          ref={actionsRef}
-          className="flex items-center gap-1"
-        >
+        <div ref={actionsRef} className="flex items-center gap-1">
           <div className="relative">
             <button
               type="button"
               onClick={() => {
-                setIsNotificationOpen(
-                  (current) => !current
-                );
-
+                setIsNotificationOpen((current) => !current);
                 setIsActivityOpen(false);
               }}
               className="relative rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-800/60 hover:text-slate-200"
@@ -294,24 +252,17 @@ export default function TopbarNote({
             {isNotificationOpen && (
               <NotificationPopover
                 notifications={notifications}
-                onSelect={
-                  handleNotificationSelect
-                }
-                onMarkAllRead={
-                  handleMarkAllRead
-                }
+                onSelect={handleNotificationSelect}
+                onMarkAllRead={handleMarkAllRead}
               />
             )}
           </div>
 
-          <div className="relative">
+          <div className="relative hidden sm:block">
             <button
               type="button"
               onClick={() => {
-                setIsActivityOpen(
-                  (current) => !current
-                );
-
+                setIsActivityOpen((current) => !current);
                 setIsNotificationOpen(false);
               }}
               className="rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-800/60 hover:text-slate-200"
@@ -331,9 +282,11 @@ export default function TopbarNote({
 
         <button
           onClick={handleLogoutClick}
-          className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
+          className="flex items-center gap-1.5 rounded-lg bg-red-600 px-2.5 py-2 text-sm font-medium text-white hover:bg-red-700 sm:px-3"
+          aria-label="Logout"
         >
-          Logout
+          <LogOut className="h-4 w-4 sm:hidden" />
+          <span className="hidden sm:inline">Logout</span>
         </button>
       </div>
 
