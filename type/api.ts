@@ -14,7 +14,6 @@ export interface DeviceSummary {
 export interface DeviceState {
   deviceId: string;
   status: DeviceConnectionStatus;
-  voltageA: number | null;
   voltageB: number | null;
   currentB: number | null;
   powerB: number | null;
@@ -27,7 +26,6 @@ export interface DeviceState {
 export interface TelemetryRecord {
   id: number;
   deviceId: string;
-  voltageA: number | null;
   voltageB: number | null;
   currentB: number | null;
   powerB: number | null;
