@@ -1,5 +1,4 @@
-// Mirrors clean-backend-dotnet/docs/API_REFERENCE.md — keep in sync with that file, not the
-// other way around. Field names are camelCase exactly as the backend sends them.
+// Request/response contract of app/api. Route handlers and hooks both import these types.
 
 export type DeviceConnectionStatus = 'unknown' | 'online' | 'offline';
 
@@ -8,6 +7,7 @@ export interface DeviceSummary {
   name: string | null;
   location: string | null;
   status: DeviceConnectionStatus;
+  lastSeen: string | null;
   updatedAt: string;
 }
 
@@ -67,13 +67,11 @@ export interface CommandStatusResponse {
   errorMessage: string | null;
 }
 
-// Source of the relay change, as reported by the ESP32 in relay/state — "dashboard" for
-// commands sent from this app, "rfid"/"boot" for changes triggered directly on the device.
+// "dashboard" for commands sent from this app, "rfid"/"boot" for changes made on the device.
 export type RelayCommandSource = 'dashboard' | 'rfid' | 'boot' | string;
 
 export interface RelayCommandHistoryItem {
-  // Not a GUID for device-initiated rows ("rfid-<guid>"/"boot-<guid>") — see
-  // docs/API_INTEGRATION.md. Don't assume this parses as a UUID.
+  // Only a UUID for dashboard commands; device-initiated rows use "{source}-{mqtt id}".
   commandId: string;
   deviceId: string;
   requestedState: boolean;
@@ -114,9 +112,8 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface LoginResponse {
-  token: string;
-  expiresAt: string;
+export interface SessionResponse {
+  username: string;
 }
 
 // Global whitelist entry — not per-device. `label` is free text, not a user/account identity.
@@ -138,8 +135,8 @@ export interface UpdateRfidCardRequest {
   label?: string;
 }
 
-// Raw scan log, including rejected scans. `recognized` is decided by firmware locally, backend
-// just records it. `scannedAt` is usually null (firmware doesn't send it yet) — use `receivedAt`.
+// Raw scan log, including rejected scans. `recognized` is decided by the firmware. `scannedAt` is
+// always null (the firmware does not send it); use `receivedAt`.
 export interface RfidEvent {
   id: number;
   deviceId: string;
@@ -147,4 +144,13 @@ export interface RfidEvent {
   recognized: boolean;
   scannedAt: string | null;
   receivedAt: string;
+}
+
+/** `synced: false` means the device still enforces the previous whitelist. */
+export interface WhitelistSyncResponse {
+  synced: boolean;
+}
+
+export interface RfidEventCountResponse {
+  count: number;
 }
