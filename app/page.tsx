@@ -19,6 +19,7 @@ import { useDeviceContext } from '@/lib/deviceContext';
 import { useDeviceState } from '@/hooks/useDeviceState';
 import { useHealth } from '@/hooks/useHealth';
 import { useRelayControl } from '@/hooks/useRelayControl';
+import { useTodayScanCount } from '@/hooks/useTodayScanCount';
 
 function formatMetric(value: number | null, digits = 1) {
   return value == null ? '–' : value.toFixed(digits);
@@ -265,6 +266,7 @@ export default function HomePage() {
   );
 
   const { health } = useHealth();
+  const scansToday = useTodayScanCount();
 
   const [energyWh, setEnergyWh] = useState(0);
   const [hasSeededEnergy, setHasSeededEnergy] = useState(false);
@@ -434,7 +436,7 @@ export default function HomePage() {
               <CreditCard className="h-6 w-6 text-indigo-300" />
 
               <span className="font-mono text-3xl text-slate-100">
-                142
+                {scansToday ?? '–'}
               </span>
             </div>
           </article>

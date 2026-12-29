@@ -1,22 +1,23 @@
-import { API_BASE_URL } from './client';
-import type { LoginRequest, LoginResponse, ProblemDetails } from '@/type/api';
+import { ApiError, request } from '@/lib/api/client';
+import type { LoginRequest, SessionResponse } from '@/type/api';
 
-export async function postLogin(
-  credentials: LoginRequest,
-): Promise<LoginResponse> {
-  const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+export function postLogin(credentials: LoginRequest) {
+  return request<SessionResponse>('/api/auth/login', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(credentials),
+    body: credentials,
   });
+}
 
-  if (!res.ok) {
-    const problem = (await res.json().catch(() => null)) as
-      | ProblemDetails
-      | null;
+export function postLogout() {
+  return request<void>('/api/auth/logout', { method: 'POST' });
+}
 
-    throw new Error(problem?.title ?? 'Username atau password salah');
+export async function getSession(): Promise<SessionResponse | null> {
+  try {
+    return await request<SessionResponse>('/api/auth/session');
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+
+    throw error;
   }
-
-  return res.json() as Promise<LoginResponse>;
 }

@@ -10,10 +10,18 @@ import RFIDPageHeader from '@/component/rfid/RFIDPageHeader';
 import AddUidModal, {
   type NewUidPayload,
 } from '@/component/rfid/AddUidModal';
+import WhitelistPanel from '@/component/rfid/WhitelistPanel';
 import RFIDLogTable from '@/component/tables/RFIDLogTable';
-import { addRfidCard } from '@/lib/api/rfid';
+import {
+  addRfidCard,
+  deleteRfidCard,
+  resendWhitelist,
+  updateRfidCard,
+} from '@/lib/api/rfid';
 import { useRfidCards } from '@/hooks/useRfidCards';
 import { useRfidEvents } from '@/hooks/useRfidEvents';
+import { useWhitelistSync } from '@/hooks/useWhitelistSync';
+import type { WhitelistSyncResponse } from '@/type/api';
 import type { AccessResult, RFIDFeedItem, RFIDLog } from '@/type/rfid';
 
 type ResultFilter = AccessResult | 'all';
@@ -48,6 +56,7 @@ function relativeTime(iso: string) {
 export default function RFIDPage() {
   const { cards, mutate: mutateCards } = useRfidCards();
   const { events } = useRfidEvents(EVENTS_LIMIT);
+  const { isSynced, setSync } = useWhitelistSync();
 
   const [search, setSearch] = useState('');
   const [result, setResult] = useState<ResultFilter>('all');
@@ -140,13 +149,18 @@ export default function RFIDPage() {
     XLSX.writeFile(workbook, 'rfid-access-logs.xlsx');
   }
 
-  async function handleAddUid(payload: NewUidPayload) {
-    await addRfidCard({
-      uid: payload.uid,
-      label: payload.label || undefined,
-    });
-
+  async function applyCardChange(change: Promise<WhitelistSyncResponse>) {
+    await setSync(await change);
     await mutateCards();
+  }
+
+  function handleAddUid(payload: NewUidPayload) {
+    return applyCardChange(
+      addRfidCard({
+        uid: payload.uid,
+        label: payload.label || undefined,
+      }),
+    );
   }
 
   return (
@@ -174,6 +188,16 @@ export default function RFIDPage() {
 
           <RFIDLiveFeed items={liveFeed} />
         </div>
+
+        <WhitelistPanel
+          cards={cards}
+          isSynced={isSynced}
+          onSetActive={(uid, isActive) =>
+            applyCardChange(updateRfidCard(uid, { isActive }))
+          }
+          onDelete={(uid) => applyCardChange(deleteRfidCard(uid))}
+          onResend={() => applyCardChange(resendWhitelist())}
+        />
       </div>
 
       <AddUidModal

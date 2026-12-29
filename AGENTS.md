@@ -4,76 +4,39 @@
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
 
+
 ## What this project is
 
-`miota-dashboard` — Next.js 16 / React 19 / Tailwind v4 dashboard for an IoT terminal
-monitoring & control PoC (ESP32 + PZEM electrical sensor + RFID + relay). It consumes the
-sibling backend project `../clean-backend-dotnet` (ASP.NET Core .NET 10) over REST.
+`miota-dashboard` is a full-stack Next.js 16 / React 19 / Tailwind v4 app for monitoring and
+controlling an IoT terminal (ESP32, PZEM power meter, RFID, relay). It runs on Vercel with Supabase
+Postgres (Drizzle) and EMQX Cloud Serverless. It replaced a separate ASP.NET backend.
 
-**This file + `docs/` are the source of truth for the frontend/backend integration** — same
-philosophy as the backend's own `CLAUDE.md`. When in doubt about the API contract, read
-`../clean-backend-dotnet/docs/API_REFERENCE.md` directly rather than re-deriving field names —
-that document is written specifically for frontend engineers/AI agents and is kept in sync by
-the backend team.
+- API contract, MQTT topics, relay flow, polling intervals: `docs/API_INTEGRATION.md`
+- What is real, mock or hidden per page: `docs/FRONTEND_STATUS.md`
 
-## Backend integration — what's connected vs mock
+## Commands
 
-| Page | Backend-backed? | Source |
-|---|---|---|
-| `app/page.tsx` (Overview) | Yes | `GET /devices/{id}/state`, `GET /api/health` |
-| `app/monitoring/page.tsx` | Yes | `GET /devices/{id}/state`, `GET /devices/{id}/telemetry` |
-| `app/relay/page.tsx` | Yes (relay control is async, see below) | `GET /devices/{id}/state`, `POST /devices/{id}/relay`, `GET /commands/{id}` |
-| `app/devices/page.tsx` | Partially | ESP32 identity/status, MQTT/Postgres/Backend up-down, Postgres pool usage, and System Events (relay-command history) ← all real; the per-card `metrics` sub-arrays (Signal, Messages/sec, latency, error rate, "Instances") are **hidden** (`metrics: []`), not mock — confirmed no backend source exists at all |
-| `app/rfid/page.tsx` | Yes | `GET /api/rfid-events` (scan log/table/live feed) + `GET/POST /api/rfid-cards` (whitelist — Add UID modal calls `POST`; `PATCH`/`DELETE` exist in `lib/api/rfid.ts` but no UI surfaces them yet, e.g. no revoke/deactivate button) |
-| `app/settings/page.tsx` | **No** | fully mock (`data/settingsData.ts`) — backend has no config/user-management endpoint |
-| `UpcomingEventsPanel`, interlock/protection on `/relay` | **No** | mock — no scheduling/interlock concept in backend |
+| Command | Purpose |
+|---|---|
+| `npm test` | Service and route tests against in-memory Postgres |
+| `npm run sim` | Simulated device over real MQTT |
+| `npm run db:generate` | Create a migration after changing `lib/server/db/schema.ts` |
+| `npm run db:migrate -- preview\|production` | Apply migrations |
+| `npm run auth:hash` | Create the login hash and session secret |
 
-Full detail (hook-to-endpoint map, polling intervals, error handling): `docs/API_INTEGRATION.md`.
-Per-page implementation status checklist: `docs/FRONTEND_STATUS.md`.
+## Rules
 
-## Auth — now wired to the real backend
-
-Backend requires JWT everywhere except `GET /api/health` and `POST /api/auth/login`
-(`API_REFERENCE.md` §1-2). `lib/auth/AuthProvider.tsx`'s `login()` calls the real endpoint (was a
-hardcoded `admin`/`admin123` local check before — that's gone). Token + `expiresAt` are kept in
-`sessionStorage` (`lib/auth/session.ts`), checked against `Date.now()` on mount so a stale expired
-token doesn't silently look logged-in. `lib/api/client.ts`'s existing 401-interceptor (clear token,
-redirect to `/login`) still applies for expiry/mid-session invalidation.
-
-**Known gap, not yet fixed:** `component/auth/AuthGuard.tsx` and `component/auth/ProtectedRoute.tsx`
-both exist but neither is mounted anywhere (`app/layout.tsx`, `DashboardLayout.tsx` don't use
-either) — every dashboard route is reachable without logging in on the client side (API calls
-will still 401 and bounce to `/login`, but the page shell renders first). Pick one of the two
-duplicate guards, wire it in, delete the other — flag to the user before doing this, it's a
-separate change from what added the real login call.
-
-## Rules for touching backend-integration code
-
-- **Relay control is never synchronous.** `POST /relay` only confirms the command was published
-  to MQTT — never set UI state to "on/off" directly from that response. The real flow is:
-  `POST /relay` → get `commandId` → poll `GET /commands/{id}` until `executed`/`failed`/`timeout`.
-  This is implemented once in `hooks/useRelayControl.ts` — reuse it, don't re-implement the flow
-  inline in a page/component.
-- **SSE is wired up alongside polling, not instead of it.** `lib/realtime/RealtimeStreamProvider.tsx`
-  (mounted once in `app/layout.tsx`) opens the one-per-session `GET /api/stream` connection via
-  `@microsoft/fetch-event-source` (native `EventSource` can't attach `Authorization`). It pushes
-  `device-state` events straight into the matching `useDeviceState` SWR cache, and triggers a REST
-  re-fetch of `useRfidEvents`/`useDeviceState` on every reconnect and on `rfid-scan` events (the
-  scan event payload has no row id, so it re-fetches instead of splicing a synthetic row). SWR
-  polling in `hooks/useDeviceState.ts`, `hooks/useDeviceTelemetry.ts`, `hooks/useHealth.ts`,
-  `hooks/useRfidEvents.ts` still runs underneath — per `API_REFERENCE.md` §5 SSE complements
-  polling, it doesn't replace the mandatory initial REST fetch. Don't add a raw `setInterval`/
-  `fetch` loop next to these — extend the existing hooks instead.
-- **Numeric telemetry fields can be `null`** (`currentB`/`powerB`/`energyB` especially — firmware
-  may not send them yet). Render `"–"` or hide, never assume a number and call `.toFixed()` on it
-  without a null check — see `formatMetric()` in `app/page.tsx` for the pattern.
-- **Don't invent endpoints.** If a page needs data the backend doesn't expose (see mock table
-  above), leave it mock and flag it to the user — don't fabricate an endpoint path and assume it
-  exists. Check `../clean-backend-dotnet/docs/API_REFERENCE.md` §8 ("Yang belum ada") first.
-- **Mock vs hidden — not the same thing.** Data with no backend source at all (e.g. `/devices`
-  card sub-metrics) is *hidden* (`metrics: []`), not rendered with invented numbers. Data whose
-  backend endpoint plausibly doesn't exist yet but the feature is still meaningful to preview
-  (RFID logs, Settings) stays *mock* and visible. Don't "fix" hidden data by putting fake numbers
-  back — see `docs/API_INTEGRATION.md` for the reasoning behind each hidden item.
-- Base URL comes from `NEXT_PUBLIC_API_BASE_URL` (see `.env.local.example`), read once in
-  `lib/api/client.ts` — don't hardcode `http://localhost:5029` elsewhere.
+- **Every route handler except health, login, logout, session and ingest uses `protectedRoute()`.**
+  `proxy.ts` only redirects pages and is not a security boundary.
+- **Relay control is asynchronous.** `POST /relay` only means the broker accepted the command. Use
+  `hooks/useRelayControl.ts`; never set the relay state from the POST response.
+- **Ingest must stay idempotent and order-safe**, and answer 503 only for temporary failures: EMQX
+  retries 503 but drops a message on 500.
+- **Keep `lib/rfidUid.ts` identical to the firmware rules.** One invalid UID makes the device reject
+  the whole whitelist and keep honouring revoked cards.
+- **Go through `lib/server/scope.ts`** for anything that reaches a device. Preview and production
+  share one broker.
+- **New tables need `.enableRLS()`** and no policy, otherwise Supabase exposes them publicly.
+- **Telemetry fields can be `null`.** Show "–", never 0.
+- **Do not invent data.** Mock pages stay mock and unmeasured metrics stay hidden until a source exists.
+- **The repository is public.** Secrets only go in `.env.local` and Vercel.

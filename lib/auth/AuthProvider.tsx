@@ -1,98 +1,45 @@
 'use client';
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  ReactNode,
-} from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
+import useSWR from 'swr';
 
-import {
-  getToken,
-  getTokenExpiry,
-  saveToken,
-  removeToken,
-} from './session';
-import { postLogin } from '@/lib/api/auth';
+import { getSession, postLogin, postLogout } from '@/lib/api/auth';
 
 interface AuthContextType {
   isAuthenticated: boolean;
-  token: string | null;
+  /** True until the server has answered, so "not known yet" is never treated as signed out. */
   loading: boolean;
-
-  login: (
-    username: string,
-    password: string
-  ) => Promise<boolean>;
-
-  logout: () => void;
+  /** Rejects with a message that can be shown to the user. */
+  login: (username: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
-export const AuthContext =
-  createContext<AuthContextType | null>(
-    null
-  );
+const AuthContext = createContext<AuthContextType | null>(null);
 
-interface Props {
-  children: ReactNode;
-}
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const { data: session, mutate } = useSWR('session', getSession, {
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false,
+  });
 
-export function AuthProvider({
-  children,
-}: Props) {
-  const [token, setToken] =
-    useState<string | null>(null);
-
-  const [loading, setLoading] =
-    useState(true);
-
-  useEffect(() => {
-    const stored = getToken();
-    const expiresAt = getTokenExpiry();
-
-    if (
-      stored &&
-      expiresAt &&
-      new Date(expiresAt).getTime() > Date.now()
-    ) {
-      setToken(stored);
-    } else if (stored) {
-      removeToken();
-    }
-
-    setLoading(false);
-  }, []);
-
-  async function login(
-    username: string,
-    password: string
-  ) {
-    try {
-      const { token: realToken, expiresAt } =
-        await postLogin({ username, password });
-
-      saveToken(realToken, expiresAt);
-      setToken(realToken);
-
-      return true;
-    } catch {
-      return false;
-    }
+  async function login(username: string, password: string) {
+    await mutate(await postLogin({ username, password }), {
+      revalidate: false,
+    });
   }
 
-  function logout() {
-    removeToken();
-    setToken(null);
+  async function logout() {
+    await postLogout();
+    // Full page load: drops every cached response along with the session.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign('/login');
   }
 
   return (
     <AuthContext.Provider
       value={{
-        token,
-        loading,
-        isAuthenticated:
-          !!token,
+        isAuthenticated: session != null,
+        loading: session === undefined,
         login,
         logout,
       }}
@@ -103,13 +50,10 @@ export function AuthProvider({
 }
 
 export function useAuthContext() {
-  const context =
-    useContext(AuthContext);
+  const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error(
-      'AuthProvider missing'
-    );
+    throw new Error('AuthProvider missing');
   }
 
   return context;

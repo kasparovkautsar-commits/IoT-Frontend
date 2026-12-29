@@ -21,21 +21,24 @@ export default function DashboardLayout({
   const router = useRouter();
   const pathname = usePathname();
 
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
+  const isSignedOut = !loading && !isAuthenticated;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [lastPathname, setLastPathname] = useState(pathname);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (isSignedOut) {
       router.replace('/login');
     }
-  }, [isAuthenticated, router]);
+  }, [isSignedOut, router]);
 
   // Auto-close drawer on route change (mobile/tablet navigation)
-  useEffect(() => {
+  if (pathname !== lastPathname) {
+    setLastPathname(pathname);
     setIsSidebarOpen(false);
-  }, [pathname]);
+  }
 
-  if (!isAuthenticated) {
+  if (isSignedOut) {
     return null;
   }
 

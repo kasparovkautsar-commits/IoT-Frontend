@@ -3,9 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getCommand, postRelay } from '@/lib/api/devices';
 import type { RelayCommandStatus } from '@/type/api';
 
-// See ../../clean-backend-dotnet/docs/API_REFERENCE.md §3 — POST /relay only means the
-// command was published to MQTT, not that the ESP32 executed it. We must poll
-// GET /commands/{id} until it settles, mirroring the fetch example in that doc.
+// POST /relay only means the broker accepted the command, not that the ESP32 executed it, so
+// GET /commands/{id} is polled until it settles.
 const POLL_INTERVAL_MS = 800;
 const POLL_TIMEOUT_MS = 35_000;
 
@@ -46,12 +45,6 @@ export function useRelayControl(
 
       try {
         const command = await postRelay(deviceId, nextState);
-
-        if (command.status === 'failed') {
-          throw new Error(
-            'Gagal mengirim command relay (MQTT publish failed).',
-          );
-        }
 
         const deadline = Date.now() + POLL_TIMEOUT_MS;
         let settledStatus: RelayCommandStatus | null = null;

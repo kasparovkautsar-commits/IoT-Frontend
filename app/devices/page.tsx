@@ -104,7 +104,9 @@ export default function DevicesPage() {
         identifier: device.deviceId,
         status: connectionToDeviceStatus(device.status),
         primaryLabel: 'Last Seen',
-        primaryValue: formatUpdatedAt(device.updatedAt),
+        primaryValue: device.lastSeen
+          ? formatUpdatedAt(device.lastSeen)
+          : '–',
         metrics: [],
       }),
     );

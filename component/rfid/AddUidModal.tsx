@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react';
 
 import Modal from '@/component/ui/modal';
+import { normalizeUid, UID_FORMAT_MESSAGE } from '@/lib/rfidUid';
 
 export interface NewUidPayload {
   uid: string;
@@ -36,8 +37,10 @@ export default function AddUidModal({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
 
-    if (uid.trim().length === 0) {
-      setError('UID wajib diisi.');
+    const normalizedUid = normalizeUid(uid);
+
+    if (!normalizedUid) {
+      setError(UID_FORMAT_MESSAGE);
       return;
     }
 
@@ -45,7 +48,7 @@ export default function AddUidModal({
 
     try {
       await onSubmit({
-        uid: uid.trim(),
+        uid: normalizedUid,
         label: label.trim(),
       });
 

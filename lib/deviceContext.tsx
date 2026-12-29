@@ -34,7 +34,7 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
   >(
     isAuthenticated ? '/api/devices' : null,
     getDevices,
-    { refreshInterval: 30_000 },
+    { refreshInterval: 60_000 },
   );
 
   const devices = data ?? [];

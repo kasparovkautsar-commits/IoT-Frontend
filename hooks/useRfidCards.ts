@@ -4,7 +4,7 @@ import { getRfidCards } from '@/lib/api/rfid';
 
 // Whitelist rarely changes outside of this page's own mutations (which revalidate directly),
 // so this is a slow background poll rather than a tight one.
-const POLL_INTERVAL_MS = 15_000;
+const POLL_INTERVAL_MS = 60_000;
 
 export function useRfidCards() {
   const { data, error, isLoading, mutate } = useSWR(

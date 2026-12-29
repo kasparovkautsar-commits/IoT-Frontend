@@ -187,8 +187,7 @@ export default function TopbarNote({
 
   function handleConfirmLogout() {
     setIsLogoutConfirmOpen(false);
-    logout();
-    router.push('/login');
+    void logout();
   }
 
   function handleCancelLogout() {

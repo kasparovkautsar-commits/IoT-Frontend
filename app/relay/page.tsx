@@ -20,7 +20,7 @@ import { useDeviceState } from '@/hooks/useDeviceState';
 import { useRelayControl } from '@/hooks/useRelayControl';
 
 function formatLastSeen(iso: string | null) {
-  if (!iso) return RELAY_DEVICE.lastActivation;
+  if (!iso) return '–';
 
   return new Date(iso).toLocaleString('en-US', {
     hour: '2-digit',

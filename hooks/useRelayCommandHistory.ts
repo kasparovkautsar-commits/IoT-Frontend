@@ -2,9 +2,7 @@ import useSWR from 'swr';
 
 import { getRelayCommandHistory } from '@/lib/api/devices';
 
-// Event log, not raw telemetry -- still tightened for the PoC, but stays a bit behind
-// useDeviceState since a new relay event is rarer than a state tick.
-const POLL_INTERVAL_MS = 4_000;
+const POLL_INTERVAL_MS = 30_000;
 
 export function useRelayCommandHistory(
   deviceId: string | null,

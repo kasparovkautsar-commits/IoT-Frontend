@@ -2,10 +2,9 @@ import useSWR from 'swr';
 
 import { getDeviceState } from '@/lib/api/devices';
 
-// device-state is pushed live via SSE (see RealtimeStreamProvider) -- this is just the
-// safety-net refresh, not the primary update path, hence the same order of magnitude as
-// useRfidEvents' interval rather than the old pre-SSE 1500ms.
-const POLL_INTERVAL_MS = 30_000;
+// Intervals in hooks/ are sized for Vercel Hobby's 1M invocations per month; SWR also stops
+// polling while the tab is hidden. The device itself reports every 60 s and on relay changes.
+const POLL_INTERVAL_MS = 10_000;
 
 export function useDeviceState(deviceId: string | null) {
   const { data, error, isLoading, mutate } = useSWR(

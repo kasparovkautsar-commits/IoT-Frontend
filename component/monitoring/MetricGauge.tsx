@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 interface MetricGaugeProps {
   title: string;
-  value: number;
+  value: number | null;
   unit: string;
   minimumLabel: number;
   maximumLabel: number;
@@ -49,7 +49,7 @@ export default function MetricGauge({
           <div className="absolute inset-2.5 rounded-full bg-[#111a2d]" />
           <div className="relative z-10 text-center">
             <p className="font-mono text-xl font-semibold text-slate-100">
-              {value}
+              {value ?? '–'}
             </p>
 
             <p className="mt-0.5 text-xs text-slate-400">{unit}</p>

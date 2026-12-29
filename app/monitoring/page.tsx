@@ -78,10 +78,10 @@ export default function MonitoringPage() {
   const powerSeries = buildSeries(records, (r) => r.powerB);
   const frequencySeries = buildSeries(records, (r) => r.frequencyB);
 
-  const voltageValue = state?.voltageB ?? 0;
-  const currentValue = state?.currentB ?? 0;
-  const powerValue = state?.powerB ?? 0;
-  const frequencyValue = state?.frequencyB ?? 0;
+  const voltageValue = state?.voltageB ?? null;
+  const currentValue = state?.currentB ?? null;
+  const powerValue = state?.powerB ?? null;
+  const frequencyValue = state?.frequencyB ?? null;
 
   return (
     <DashboardLayout>
@@ -93,7 +93,7 @@ export default function MonitoringPage() {
             unit="V"
             minimumLabel={0}
             maximumLabel={250}
-            percentage={(voltageValue / 250) * 100}
+            percentage={((voltageValue ?? 0) / 250) * 100}
             accentColor="#06b6d4"
             icon={<Zap className="h-4 w-4" />}
           />
@@ -104,7 +104,7 @@ export default function MonitoringPage() {
             unit="A"
             minimumLabel={0}
             maximumLabel={20}
-            percentage={(currentValue / 20) * 100}
+            percentage={((currentValue ?? 0) / 20) * 100}
             accentColor="#4ade80"
             icon={<Activity className="h-4 w-4" />}
           />
@@ -115,7 +115,7 @@ export default function MonitoringPage() {
             unit="W"
             minimumLabel={0}
             maximumLabel={5000}
-            percentage={(powerValue / 5000) * 100}
+            percentage={((powerValue ?? 0) / 5000) * 100}
             accentColor="#0ea5e9"
             icon={<Gauge className="h-4 w-4" />}
           />
@@ -126,7 +126,7 @@ export default function MonitoringPage() {
             unit="Hz"
             minimumLabel={45}
             maximumLabel={65}
-            percentage={(frequencyValue / 65) * 100}
+            percentage={((frequencyValue ?? 0) / 65) * 100}
             accentColor="#22d3ee"
             icon={<Waves className="h-4 w-4" />}
           />

@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { ApiError } from '@/lib/api/client';
 import { Lock, User, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 
 const TICKER_ITEMS = [
@@ -30,16 +31,14 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      const ok = await login(username, password);
-
-      if (!ok) {
-        setError('Incorrect username or password');
-        return;
-      }
-
+      await login(username, password);
       router.push('/');
-    } catch {
-      setError('Unable to connect to the server. Try again!');
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to connect to the server. Try again!',
+      );
     } finally {
       setIsSubmitting(false);
     }
